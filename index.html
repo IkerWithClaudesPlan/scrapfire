@@ -254,7 +254,7 @@ const RARITIES = [
 ];
 const TRAITS = {
   nimble: ['Nimble', { reload: 20, rate: 6 }], deep: ['Deep', { mag: 35 }], keen: ['Keen', { critc: 8 }], brutal: ['Brutal', { critd: 40 }], far: ['Far-reaching', { range: 20, bspd: 15 }], steady: ['Steady', { spread: -35, dmg: 4 }],
-  thirsty: ['Thirsty', { leech: 1 }], sharp: ['Sharp', { pierce: 1 }], light: ['Weightless', { move: 7 }], static: ['Static', { shock: 15 }], smoulder: ['Smouldering', { burn: 20 }], hunting: ['Hunting', { homing: 1.2 }], ruthless: ['Ruthless', { exec: 30 }], thrifty: ['Thrifty', { free: 18 }],
+  thirsty: ['Thirsty', { leech: .3 }], sharp: ['Sharp', { pierce: 1 }], light: ['Weightless', { move: 7 }], static: ['Static', { shock: 15 }], smoulder: ['Smouldering', { burn: 20 }], hunting: ['Hunting', { homing: 1.2 }], ruthless: ['Ruthless', { exec: 30 }], thrifty: ['Thrifty', { free: 18 }],
 };
 // save.gunR[gun] = [rarity, ...traits]
 const gunRarity = (lo, id = lo.gun) => lo.gunR?.[id]?.[0] ?? 0, gunTraits = (lo, id = lo.gun) => (lo.gunR?.[id] ?? []).slice(1);
@@ -279,7 +279,7 @@ const PARTS = {
   belt:   { slot: 'mag',     name: 'Belt Feed',     mods: { rate: [6, 3], mag: [15, 5], move: [-4, 0] } },
   vert:   { slot: 'grip',    name: 'Vertical Grip', mods: { spread: [-12, -3], rate: [3, 2] } },
   angled: { slot: 'grip',    name: 'Angled Grip',   mods: { move: [4, 1], reload: [10, 3] } },
-  leech:  { slot: 'grip',    name: 'Leech Grip',    mods: { leech: [.4, .2] } },
+  leech:  { slot: 'grip',    name: 'Leech Grip',    mods: { leech: [.2, .05] } },
   padded: { slot: 'stock',   name: 'Padded Stock',  mods: { dmg: [6, 3], kb: [30, 5] } },
   light:  { slot: 'stock',   name: 'Skeleton Stock',mods: { dash: [10, 3], move: [3, .7] } },
   guard:  { slot: 'stock',   name: 'Guard Stock',   mods: { hp: [8, 5], armor: [2, 1] } },
@@ -293,10 +293,10 @@ const STAT_TEXT = {
   dmg: ['damage', '%'], rate: ['fire rate', '%'], mag: ['magazine', '%'], reload: ['reload speed', '%'], spread: ['spread', '%'],
   range: ['range', '%'], bspd: ['bullet speed', '%'], pellets: ['bullets per shot', ''], pierce: ['pierce', ''], critc: ['crit chance', '%'],
   critd: ['crit damage', '%'], homing: ['homing', ''], move: ['move speed', '%'], dash: ['dash recharge', '%'], hp: ['max health', ''],
-  armor: ['armor', '%'], leech: ['health per kill', ''], kb: ['knockback', '%'], burn: ['burn damage', '%'], cryo: ['slow', '%'],
+  armor: ['armor', '%'], leech: ['of max health per kill', '%'], kb: ['knockback', '%'], burn: ['burn damage', '%'], cryo: ['slow', '%'],
   shock: ['chain damage', '%'], blast: ['blast radius', ''],
   bounce: ['bounces off walls', ''], exec: ['damage to foes under 30% health', '%'], first: ['damage to unhurt foes', '%'], free: ['chance to not use ammo', '%'], rage: ['damage while under 40% health', '%'],
-  regen: ['health per second', ''], thorns: ['of your gun power hits back when you are hurt', '%'], dashdmg: ['of your gun power to enemies you dash through', '%'], dashload: ['of your magazine back when you dash', '%'],
+  hpp: ['max health', '%'], regen: ['of max health a second after 4 seconds unhurt', '%'], thorns: ['of your gun power hits back when you are hurt', '%'], dashdmg: ['of your gun power to enemies you dash through', '%'], dashload: ['of your magazine back when you dash', '%'],
   gadcd: ['gadget recharge', '%'], gadpow: ['gadget damage', '%'], scav: ['scrap found', '%'], luck: ['chance a part drops one tier higher', '%'],
 };
 const WHOLE = { pellets: 1, pierce: 1, bounce: 1 };
@@ -311,7 +311,7 @@ function parsePart(key) {
 }
 const tierPower = t => .05 * t * (t + 1) / 2;
 const modValue = (stat, [a, b], t) => WHOLE[stat] ? Math.floor(a + b * t) : a + b * t;
-const fmtNum = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(+n.toFixed(1));
+const fmtNum = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(+n.toFixed(Math.abs(n) < 1 ? 2 : 1));
 function partLines(p) {
   const out = ['+' + fmtNum(tierPower(p.t) * 100) + '% gun power'];
   for (const [s, m] of Object.entries(PARTS[p.id].mods)) {
@@ -323,12 +323,12 @@ function partLines(p) {
 
 // ---------- permanent training (cores) ----------
 const TALENTS = {
-  vital:  { name: 'Vitality',    per: { hp: 15 },     text: '+15 max health' },
-  tough:  { name: 'Thick Skin',  per: { armor: 2 },   text: '+2% armor' },
+  vital:  { name: 'Vitality',    per: { hp: 12 },     text: '+12 max health' },
+  tough:  { name: 'Thick Skin',  per: { armor: 2.5 }, text: '+2.5% armor' },
   swift:  { name: 'Footwork',    per: { move: 2 },    text: '+2% move speed' },
   dash:   { name: 'Slip',        per: { dash: 6 },    text: '+6% dash recharge' },
-  aim:    { name: 'Marksman',    per: { critc: 1.5, critd: 5 }, text: '+1.5% crit chance, +5% crit damage' },
-  force:  { name: 'Firepower',   per: { dmg: 5 },     text: '+5% damage' },
+  aim:    { name: 'Marksman',    per: { critc: 2, critd: 6 }, text: '+2% crit chance, +6% crit damage' },
+  force:  { name: 'Firepower',   per: { dmg: 4 },     text: '+4% damage' },
   scav:   { name: 'Scavenger',   per: { scav: 6 },    text: '+6% scrap found' },
   luck:   { name: 'Lucky Finds', per: { luck: 4 },    text: '+4% chance a part drops one tier higher' },
 };
@@ -350,26 +350,26 @@ const GADGETS = {
 // Each node is [name, stat changes] or, for gadgets, [name, text, change].
 const GUN_TREES = {
   auto: { a: ['Overdrive', { rate: 12 }], b: ['Heavy rounds', { dmg: 14 }], aa: ['Big drum', { mag: 40 }], ab: ['Hair trigger', { rate: 8, critc: 4 }], ba: ['Stopping power', { dmg: 8, kb: 60 }], bb: ['Hollow points', { critd: 35 }],
-    a1: ['Endless feed', { free: 25 }], a2: ['Bullet hose', { pellets: 1, spread: 25 }], b1: ['Punch through', { pierce: 1 }], b2: ['Finisher', { exec: 45 }] },
-  marks: { a: ['Deadeye', { critc: 10 }], b: ['Long reach', { range: 25, bspd: 25, dmg: 5 }], aa: ['Headhunter', { critd: 45 }], ab: ['Steady hand', { critc: 8, spread: -40 }], ba: ['Opener', { first: 50 }], bb: ['Skewer', { pierce: 2 }],
+    a1: ['Endless feed', { free: 25 }], a2: ['Bullet hose', { pellets: 1, spread: 25 }], b1: ['Punch through', { pierce: 1 }], b2: ['Finisher', { exec: 60 }] },
+  marks: { a: ['Deadeye', { critc: 10 }], b: ['Long reach', { range: 25, bspd: 25, dmg: 5 }], aa: ['Headhunter', { critd: 45 }], ab: ['Steady hand', { critc: 8, spread: -40 }], ba: ['Opener', { first: 50 }], bb: ['Skewer', { pierce: 2, dmg: 10 }],
     a1: ['Executioner', { exec: 60 }], a2: ['Quick draw', { reload: 35, rate: 8 }], b1: ['Bank shot', { bounce: 2 }], b2: ['Double load', { pellets: 1 }] },
   scatter: { a: ['Wide bore', { pellets: 1, spread: 15 }], b: ['Choke', { spread: -35, range: 25 }], aa: ['Kicker', { dmg: 10, kb: 80 }], ab: ['Powder charge', { blast: 14 }], ba: ['Slug press', { dmg: 16 }], bb: ['Quick shells', { reload: 35 }],
-    a1: ['Point blank', { first: 60 }], a2: ['Dragon breath', { burn: 40 }], b1: ['Drill shells', { pierce: 2 }], b2: ['Blood price', { leech: 2 }] },
+    a1: ['Point blank', { first: 60 }], a2: ['Dragon breath', { burn: 40 }], b1: ['Drill shells', { pierce: 2 }], b2: ['Blood price', { leech: .5, dmg: 8 }] },
   heavy: { a: ['Big charge', { blast: 14 }], b: ['Fast hands', { rate: 14 }], aa: ['Payload', { dmg: 16 }], ab: ['Firestorm', { burn: 35 }], ba: ['Spare rounds', { mag: 50 }], bb: ['Auto loader', { reload: 35 }],
-    a1: ['Shockwave', { shock: 30 }], a2: ['Siege', { dmg: 26, move: -6 }], b1: ['Twin tubes', { pellets: 1, spread: 20 }], b2: ['Recycler', { free: 30 }] },
+    a1: ['Shockwave', { shock: 30 }], a2: ['Siege', { dmg: 26, move: -6 }], b1: ['Twin tubes', { pellets: 1, spread: 20 }], b2: ['Recycler', { free: 40 }] },
 };
 const BODY_TREES = {
-  body: { name: 'Body', a: ['Iron hide', { armor: 8 }], b: ['Big heart', { hp: 50 }], aa: ['Thorns', { thorns: 80 }], ab: ['Plated', { armor: 6, hp: 25 }], ba: ['Second wind', { regen: 1 }], bb: ['Bloodthirst', { leech: 1.5 }],
-    a1: ['Juggernaut', { armor: 10, move: -4 }], a2: ['Spite', { rage: 35 }], b1: ['Mender', { regen: 1.5 }], b2: ['Giant', { hp: 100 }] },
-  legs: { name: 'Legs', a: ['Sprinter', { move: 8 }], b: ['Slippery', { dash: 25 }], aa: ['Run and gun', { rate: 6, move: 4 }], ab: ['Scrounger', { scav: 20 }], ba: ['Shoulder charge', { dashdmg: 100 }], bb: ['Reload roll', { dashload: 50 }],
-    a1: ['Marathon', { move: 9 }], a2: ['Evasive', { dash: 25, armor: 4 }], b1: ['Battering ram', { dashdmg: 150 }], b2: ['Blur', { dash: 40 }] },
-  mind: { name: 'Mind', a: ['Tactician', { gadcd: 20 }], b: ['Sharp eye', { critc: 6 }], aa: ['Overcharge', { gadpow: 30 }], ab: ['Quick fingers', { reload: 20 }], ba: ['Killer instinct', { exec: 30 }], bb: ['Cold blood', { critd: 35 }],
+  body: { name: 'Body', a: ['Iron hide', { armor: 10 }], b: ['Big heart', { hpp: 20 }], aa: ['Thorns', { thorns: 80 }], ab: ['Plated', { armor: 6, hpp: 8 }], ba: ['Second wind', { regen: .3 }], bb: ['Bloodthirst', { leech: .3 }],
+    a1: ['Juggernaut', { armor: 12, move: -3 }], a2: ['Spite', { rage: 50 }], b1: ['Mender', { regen: .5 }], b2: ['Giant', { hpp: 30 }] },
+  legs: { name: 'Legs', a: ['Sprinter', { move: 8 }], b: ['Slippery', { dash: 25 }], aa: ['Run and gun', { rate: 6, move: 4 }], ab: ['Scrounger', { scav: 20 }], ba: ['Shoulder charge', { dashdmg: 60 }], bb: ['Reload roll', { dashload: 40 }],
+    a1: ['Marathon', { move: 10 }], a2: ['Evasive', { dash: 25, armor: 4 }], b1: ['Battering ram', { dashdmg: 80 }], b2: ['Blur', { dash: 40 }] },
+  mind: { name: 'Mind', a: ['Tactician', { gadcd: 20 }], b: ['Sharp eye', { critc: 8 }], aa: ['Overcharge', { gadpow: 30 }], ab: ['Quick fingers', { reload: 20 }], ba: ['Killer instinct', { exec: 35 }], bb: ['Cold blood', { critd: 35 }],
     a1: ['Inventor', { gadcd: 25 }], a2: ['Big bangs', { gadpow: 45 }], b1: ['First strike', { first: 40 }], b2: ['Lucky star', { luck: 25 }] },
 };
 const GADGET_TREES = {
-  frag: { a: ['Demolition', '+35% damage', g => { g.dmg *= 1.35; }], b: ['Cluster', 'Throws 2, each 70% as strong', g => { g.n = 2; g.dmg *= .7; }], aa: ['Wide blast', 'Blast is a third wider', g => { g.r *= 1.33; }], ab: ['Concussion', 'Stuns survivors for 2 seconds', g => { g.slow = .9; }],
+  frag: { a: ['Demolition', '+35% damage', g => { g.dmg *= 1.35; }], b: ['Cluster', 'Throws 2, each 70% as strong', g => { g.n = 2; g.dmg *= .7; }], aa: ['Wide blast', 'Blast is a quarter wider', g => { g.r *= 1.25; }], ab: ['Concussion', 'Stuns survivors for 2 seconds', g => { g.slow = .9; }],
     ba: ['Quick pins', 'Recharges 2.5 seconds faster', g => { g.cd -= 2.5; }], bb: ['Napalm', 'Leaves fire on the ground for 3 seconds', g => { g.burn = .5; }],
-    a1: ['Sinkhole', 'Pulls enemies in before it blows', g => { g.pull = 1; }], a2: ['The big one', '+50% damage, recharges 2 seconds slower', g => { g.dmg *= 1.5; g.cd += 2; }], b1: ['Carpet', 'Throws 4', g => { g.n = 4; }], b2: ['Aftershock', 'Every grenade blows up twice', g => { g.echo = 1; }] },
+    a1: ['Sinkhole', 'Pulls enemies in before it blows, 15% less damage', g => { g.pull = 1; g.dmg *= .85; }], a2: ['The big one', '+75% damage, recharges 1 second slower', g => { g.dmg *= 1.75; g.cd += 1; }], b1: ['Carpet', 'Throws 4', g => { g.n = 4; }], b2: ['Aftershock', 'Every grenade blows up twice', g => { g.echo = 1; }] },
   medkit: { a: ['Field medic', 'Heals half your health', g => { g.heal = .5; }], b: ['Stimulant', 'Fire 40% faster for 5 seconds after', g => { g.stim = 5; }], aa: ['Safe hands', 'Nothing hurts you for 2 seconds after', g => { g.safe = 2; }], ab: ['Drip', 'Then heals 4% a second for 6 seconds', g => { g.regen = 6; }],
     ba: ['Adrenaline', 'Move 30% faster while it lasts', g => { g.rush = .3; }], bb: ['Small doses', 'Recharges 8 seconds faster', g => { g.cd -= 8; }],
     a1: ['Full recovery', 'Heals 80%', g => { g.heal = .8; }], a2: ['Shock therapy', 'Blasts enemies around you', g => { g.pop = 2; }], b1: ['Long rush', 'Lasts 5 seconds longer', g => { g.stim += 5; }], b2: ['Restock', 'Also reloads your gun and dash', g => { g.refill = 1; }] },
@@ -401,7 +401,7 @@ const PERKS = {
   pellet: ['Spare Barrel', '+1 bullet per shot, +15% total damage', s => { const t = s.dmg * s.pellets * 1.15; s.pellets++; s.dmg = t / s.pellets; s.spread += 4; }],
   pierce: ['Sharp Tips', 'Bullets pierce 1 more enemy', s => { s.pierce++; }],
   hp:     ['Thick Coat', '+40 max health and a full heal', (s, p) => { s.hp += 40; p.hp = s.hp; }],
-  leech:  ['Blood Meal', '+1.5 health per kill', s => { s.leech += 1.5; }],
+  leech:  ['Blood Meal', 'Each kill heals 0.5% of your max health', s => { s.leech += .5; }],
   move:   ['Light Boots', '+10% move speed', s => { s.move *= 1.1; }],
   dash:   ['Slipstream', 'Dash recharges 25% faster', s => { s.dash *= .8; }],
   crit:   ['Weak Spots', '+10% crit chance, +25% crit damage', s => { s.critc += 10; s.critd += 25; }],
@@ -662,7 +662,7 @@ function computeStats(lo) {
     bounce: (g.bounce || 0) + m.bounce, burst: g.burst || 0, spin: g.spin || 0, back: g.back || 0,
     exec: m.exec / 100, first: m.first / 100, free: m.free / 100, rage: m.rage / 100, regen: m.regen, thorns: m.thorns / 100, dashdmg: m.dashdmg / 100, dashload: m.dashload / 100, gadpow: 1 + m.gadpow / 100,
     move: 92 * (1 + (g.move + m.move) / 100), dash: 1.7 / (1 + m.dash / 100),
-    hp: Math.round(100 + m.hp), armor: Math.min(m.armor, 60) / 100, leech: m.leech, gad: 1 / (1 + m.gadcd / 100), scav: 1 + m.scav / 100, luck: m.luck / 100,
+    hp: Math.round((100 + m.hp) * (1 + m.hpp / 100)), armor: Math.min(m.armor, 65) / 100, leech: m.leech, gad: 1 / (1 + m.gadcd / 100), scav: 1 + m.scav / 100, luck: m.luck / 100,
   };
 }
 function dps(s) {
@@ -958,7 +958,7 @@ const FLOOR = 0, WALL = 1, HAZ = 2, SPIKE = 3, PAD = 4; // PAD to PAD + 3: launc
 const PW = MAP_W * TILE, PH = MAP_H * TILE;
 const REV_T = 3, REV_R = 22; // seconds to hold the button, and how close you must stand
 const PVP = ['duel', 'teams', 'core'], TEAM_WINS = 10, CORE_WINS = 3, CORE_TIME = 300, BASE_R = 26, SIDES = ['Blue', 'Red'], SIDE_COL = ['#5ab4ff', '#ff7a5a'], EMOTES = [['Hi!', '#5affd0'], ['Nice!', '#ffe15a'], ['Help!', '#ff6a6a'], ['Wait', '#ffb45a'], ['Thanks', '#8ab4ff'], ['Haha', '#ff8ad8']];
-const PLAYER_R = 5, DUEL_WINS = 5, DUEL_WAIT = 3.4, DOWN_T = 10, DUEL_DOWN_T = 3, ENEMY_KEYS = Object.keys(ENEMIES);
+const CALM_T = 4, PLAYER_R = 5, DUEL_WINS = 5, DUEL_WAIT = 3.4, DOWN_T = 10, DUEL_DOWN_T = 3, ENEMY_KEYS = Object.keys(ENEMIES);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const angTo = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -1192,7 +1192,7 @@ class Sim {
     if (p.dead || this.state !== 'play' || (!tick && p.inv > 0)) return;
     const d = dmg * (1 - p.stats.armor);
     if (by) by.tally.dmg += Math.min(d, p.hp);
-    p.hp -= d; p.hurt += d; p.shaken = .5;
+    p.hp -= d; p.hurt += d; p.shaken = .5; p.calm = 0;
     if (!tick) p.inv = .45;
     this.ev.push(['ouch', p.x, p.y, Math.round(d), p.id]);
     if (p.stats.thorns && !tick && !this.pvp) { this.ev.push(['thorns', p.x, p.y, 48]); for (const e of this.enemies) if (e.hp > 0 && dist(e, p) < 48 + e.r) this.hitEnemy(e, dps(p.stats) * p.stats.thorns, p, { splash: 1 }); }
@@ -1233,7 +1233,7 @@ class Sim {
     if (ENEMIES[e.key].split && !e.minion) for (const q of [-6, 6]) { const f = this.addEnemy(ENEMIES[e.key].split, '', e.x + q, e.y); f.minion = true; f.hp = f.max *= .6; }
     this.loot.kills++; this.loot.xp += big ? 60 : (c * 1.7 + 1) * (e.tag === 'elite' ? 3 : 1);
     this.ev.push(['die', e.x, e.y, e.type, big ? 1 : 0, p.id]);
-    p.hp = Math.min(p.stats.hp, p.hp + (p.dead ? 0 : p.stats.leech));
+    p.hp = Math.min(p.stats.hp, p.hp + (p.dead ? 0 : p.stats.hp * p.stats.leech / 100));
     if (!e.minion) for (let v = Math.round(big ? 45 : c * 1.3 * (e.tag === 'elite' ? 3 : 1)) || 1; v > 0; v -= big ? 5 : 2) this.pickups.push({ x: e.x + rand(-e.r, e.r), y: e.y + rand(-e.r, e.r), k: 0, v: Math.min(v, big ? 5 : 2) });
     if (Math.random() < (big ? 1 : e.tag === 'elite' ? .5 : .045)) this.pickups.push({ x: e.x, y: e.y, k: 1, v: 25 });
     if (e.tag === 'elite' && Math.random() < .6) this.pickups.push({ x: e.x + 6, y: e.y, k: 2, v: 1 });
@@ -1386,7 +1386,7 @@ class Sim {
     if (p.warp) { this.ev.push(['warp', p.warp[0], p.warp[1], p.x, p.y]); p.warp = null; }
     if (p.dashed) { p.dashed = false; p.dashHit = []; if (s.dashload && p.ammo < s.mag) { p.ammo = Math.min(s.mag, p.ammo + Math.ceil(s.mag * s.dashload)); p.reloadT = 0; } this.ev.push(['dash', p.x, p.y, p.dashA, p.id]); }
     if (p.dashT > 0 && s.dashdmg && !this.pvp) for (const e of this.enemies) if (e.hp > 0 && !p.dashHit.includes(e.id) && dist(e, p) < e.r + 10) { p.dashHit.push(e.id); this.hitEnemy(e, dps(s) * s.dashdmg, p, { splash: 1, ang: p.dashA }); }
-    if (s.regen || p.regenT > 0) { p.regenT -= dt; p.hp = Math.min(s.hp, p.hp + (s.regen + (p.regenT > 0 ? s.hp * .04 : 0)) * dt); }
+    p.calm = (p.calm || 0) + dt; if (s.regen || p.regenT > 0) { p.regenT -= dt; p.hp = Math.min(s.hp, p.hp + s.hp * ((p.calm > CALM_T ? s.regen / 100 : 0) + (p.regenT > 0 ? .04 : 0)) * dt); }
     const tile = p.flyT > 0 ? FLOOR : tileAt(this.map, p.x, p.y), here = tile === HAZ ? this.st.world.haz : null;
     if (p.spikeT > 0) p.spikeT -= dt; else if (tile === SPIKE && spikeOn(this.time) && p.dashT <= 0) { p.spikeT = .5; this.hurtPlayer(p, this.pvp ? 14 : 8 * this.st.dmgMul, true); }
     if (p.dead) return;
@@ -4110,7 +4110,7 @@ PHONE.addEventListener('change', () => setTouch(PHONE.matches)); if (PHONE.match
 // The host runs the simulation. Guests send input, receive snapshots and predict their own movement.
 
 // Raise this whenever messages or stages change, so mismatched versions say so instead of misbehaving.
-const NET_V = 3, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
+const NET_V = 4, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
 const TAGS = ['', 'elite', 'champ', 'boss'], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 // PeerJS (src/peerjs.min.js, MIT licence) and its free public server introduce players by room code.
 // After that the game runs directly between them.
