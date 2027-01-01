@@ -235,7 +235,7 @@ const TILE = 16, MAP_W = 52, MAP_H = 34;
 function seeded(n) {
   return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-const STAGES = 10, MAX_TIER = 10, MAX_TUNE = 40, MAX_TALENT = 10;
+const STAGES = 10, MAX_TIER = 10, MAX_TUNE = 70, MAX_TALENT = 10;
 
 // ---------- currencies: each one buys one kind of thing ----------
 const CURRENCIES = {
@@ -764,7 +764,7 @@ function weatherK(S) { if (!S.weather || S.time < SPELL.first) return 0; const u
 // On top of that: more health and damage (a little less extra in the last worlds, which are brutal already) and a few more enemies.
 const APOC_MORE = w => 1.24 - w * .015, APOC_CROWD = 1.12;
 // On Apocalypse every world is as tough as the one this many worlds later. Past the last world it keeps growing, by at least these factors.
-const APOC_AHEAD = 30, APOC_HP = 3.5, APOC_DMG = 1.7, APOC_BITE = w => Math.max(1, 1.55 - w * .17); // the first worlds have weaker crews, so each hit counts for more
+const APOC_AHEAD = 30, APOC_HP = 2.2, APOC_DMG = 1.7, APOC_BITE = w => Math.max(1, 1.55 - w * .17); // the first worlds have weaker crews, so each hit counts for more
 const apocStage = g => Math.min(WORLDS.length - 1, Math.floor(g / STAGES) + 3) * STAGES + g % STAGES;
 // How hard a stage is played. Hard opens per world once its boss is beaten, Apocalypse once the world is cleared on Hard.
 const LEVELS = [
@@ -773,7 +773,13 @@ const LEVELS = [
   { name: 'Apocalypse', col: '#ff5a6a', hp: APOC_HP, dmg: APOC_DMG, elite: .17, spd: 1.12, pay: 1.8, guns: [0, 0, 0, 50, 36, 14] },
 ];
 const cleanOpt = o => ({ lv: cleanInt(o?.lv, 0, 2, 0), rd: cleanInt(o?.rd, 0, 1, 0), day: cleanInt(o?.day, 0, 1e6, 0), n: cleanInt(o?.n, 1, WORLDS.length, 1) });
-const hpAt = g => HP_GROWTH ** (g - Math.max(0, g - 50) * .4 - Math.max(0, g - 60) * .3) * (1 + .13 * Math.min(g, 20)); // steeper in the first two worlds, gentler in the last so it does not turn into a grind
+// What each world asks for at its first stage, and how much of a step it is from the last stage of the one before.
+// Past the last entry (Apocalypse plays worlds that do not exist) it grows by BEYOND a world.
+const WORLD_POWER = [55, 600, 3400, 17500, 56000, 145000, 320000, 610000, 1040000, 1660000], WORLD_STEP = 1.35, BEYOND = 1.2;
+const hpAt = g => {
+  const w = Math.floor(g / STAGES), at = i => WORLD_POWER[i] ?? WORLD_POWER.at(-1) * BEYOND ** (i - WORLD_POWER.length + 1), a = at(w), step = w < WORLD_POWER.length - 1 ? WORLD_STEP : 1;
+  return (a * (at(w + 1) / step / a) ** (g % STAGES / (STAGES - 1 + (step > 1 ? 0 : 1))) + 20) / 75;
+};
 const dmgAt = g => 1 + DMG_GROWTH * (g - Math.max(0, g - 60) * .5);
 function stageAt(g, opt = {}) {
   const st = stageInfo(g, opt.rd), L = LEVELS[opt.lv || 0];
@@ -822,15 +828,15 @@ function stageInfo(g, rd = 0) {
 }
 
 // ---------- balance knobs (measured with playthrough.js) ----------
-const HP_GROWTH = 1.105, DMG_GROWTH = .02;
+const DMG_GROWTH = .024;
 const tuneMul = lvl => 1.065 ** lvl;
-const tuneCost = lvl => Math.round(60 * 1.25 ** lvl);
+const tuneCost = lvl => Math.round(60 * 1.25 ** Math.min(lvl, 24) * 1.17 ** Math.max(0, lvl - 24)); // gentler later on, where the worlds ask for so much more
 const mergeCost = t => Math.round(16 * 2.5 ** (t - 1));
 const salvageValue = t => Math.round(6 * 1.7 ** (t - 1));
-const scrapMul = g => 1.055 ** g;
+const scrapMul = g => 1.055 ** g * 1.05 ** clamp(g - 8, 0, 34) * 1.022 ** Math.max(0, g - 42);
 const crateCost = w => Math.round(60 * 1.6 ** w) * 10;
 // What clearing a stage pays in credits, and about how much scrap it drops.
-const creditPay = g => (55 + 8 * g) * 1.018 ** g, scrapPay = g => (130 + 3.5 * Math.min(g, 60)) * scrapMul(g);
+const creditPay = g => (55 + 8 * g) * 1.018 ** g * 1.01 ** clamp(g - 10, 0, 40), scrapPay = g => (130 + 3.5 * Math.min(g, 60)) * scrapMul(g);
 const rankNeed = r => Math.round(45 * r ** 1.55);
 const gunPower = lo => tuneMul(lo.tune) * (1 + Object.values(lo.equip).reduce((n, k) => n + (parsePart(k) ? tierPower(parsePart(k).t) : 0), 0));
 
@@ -5224,7 +5230,7 @@ PHONE.addEventListener('change', () => setTouch(PHONE.matches)); if (PHONE.match
 // The host runs the simulation. Guests send input, receive snapshots and predict their own movement.
 
 // Raise this whenever messages or stages change, so mismatched versions say so instead of misbehaving.
-const NET_V = 10, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
+const NET_V = 11, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
 const TAGS = ['', 'elite', 'champ', 'boss'], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 // PeerJS (src/peerjs.min.js, MIT licence) and its free public server introduce players by room code.
 // After that the game runs directly between them.
