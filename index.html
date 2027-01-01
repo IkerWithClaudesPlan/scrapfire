@@ -166,6 +166,7 @@ html{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:no
 #here{left:8px;top:29px;gap:2px}.touch #here{top:29px}#here .row .face{display:none!important}#here .row{align-self:flex-start;padding:0 6px 2px 5px}#here .row .col{display:flex;flex-direction:row;gap:6px!important}
 #track.camp{top:24px;right:8px;gap:3px}#track.camp div{padding:0 6px 3px}
 #spot{bottom:8px}#spot button{padding:2px 9px 5px;gap:6px}#spot h2{font-size:10px;line-height:13px}html.pad #spot{bottom:26px}
+#tut{position:absolute;left:50%;top:24px;translate:-50% 0;display:flex;align-items:center;gap:8px;background:#120e18d8;border-bottom:2px solid #ffe15a;padding:3px 8px 5px;white-space:nowrap;text-shadow:1px 1px #120e18;z-index:2;animation:tutin .25s steps(5)}#tut[hidden]{display:none}#tut.in{top:4px;left:40%}#tut.in .pips{display:none}#tut p{margin:0}#tut b{font-weight:400;color:#120e18;background:#ffe15a;text-shadow:none;padding:0 4px 2px;margin-right:6px}#tut button{pointer-events:auto;background:none;box-shadow:none;color:#b3a6bd;padding:0 3px 2px;margin:0}#tut .pips{display:flex;gap:2px}#tut .pips i{width:3px;height:3px;background:#4d405e}#tut .pips .f{background:#5ad86a}#tut .pips .n{background:#ffe15a}@keyframes tutin{from{opacity:0}}
 </style>
 </head>
 <body>
@@ -178,6 +179,7 @@ html{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:no
   <div id="touch"><button id="tpause" data-key="Escape" aria-label="Pause">II</button><button id="trel" data-key="KeyR">Reload</button><button id="tgad" data-key="KeyE"></button><button id="tdash" data-key="Space">Dash</button><button id="tsay" data-key="KeyC">Emote</button><button id="tping" data-key="KeyG">Ping</button><button id="tuse" data-key="KeyF" hidden>Revive</button></div>
   <div id="track"></div>
   <div id="here"></div>
+  <div id="tut" role="status" hidden></div>
   <button id="unsay" hidden></button>
   <div id="say"></div>
   <div id="offer"></div>
@@ -501,25 +503,25 @@ const CONTRACTS = {
 //   run (seconds to get something to everybody in `to`; starts at the stall)
 // Finished steps move on by themselves. pay: credits as a multiple of one stage, then cores and ribbons.
 const QUESTS = {
-  soup: { name: 'Soup for everyone', from: 1, pay: [1.5, 2, 0], say: 'The onions rolled out of the crate. Chef Moro needs them back, and three people are waiting for a hot bowl.', steps: [
+  soup: { name: 'Soup for everyone', from: 1, pay: [.7, 1, 0], say: 'The onions rolled out of the crate. Chef Moro needs them back, and three people are waiting for a hot bowl.', steps: [
     { goal: 'Find 3 onions around the kitchen', find: 'onion', at: [[850, 262], [1010, 352], [930, 356]] }, { goal: 'Bring hot soup to Old Bert, Velvet and Nils', to: ['Old Bert', 'Velvet', 'Nils'], run: 18 }] },
-  post: { name: 'Too many parcels', from: 3, pay: [2, 2, 0], say: 'Pip has only two hands. Seeds for Fern in the garden, bait for Moss by the pond.', steps: [
+  post: { name: 'Too many parcels', from: 3, pay: [.5, 1, 0], say: 'Pip has only two hands. Seeds for Fern in the garden, bait for Moss by the pond.', steps: [
     { goal: 'Bring the parcels to Fern and Moss', to: ['Fern', 'Moss'], run: 26 }] },
-  team: { name: 'One more player', from: 4, pay: [2, 0, 4], say: 'Ana and Olly need a third player, and somebody who gets the crowd going.', steps: [
+  team: { name: 'One more player', from: 4, pay: [1, 0, 3], say: 'Ana and Olly need a third player, and somebody who gets the crowd going.', steps: [
     { goal: 'Be close when 3 goals fall on the pitch', count: s => s.goals, need: 3 }, { goal: 'Emote next to people until 5 have joined in', count: s => s.cheers, need: 5 }] },
-  bike: { name: 'The old wagon', from: 6, pay: [2.5, 4, 0], say: 'Juno is mending the wagon. It carried us all here, and it should carry us on.', steps: [
+  bike: { name: 'The old wagon', from: 6, pay: [1, 2, 0], say: 'Juno is mending the wagon. It carried us all here, and it should carry us on.', steps: [
     { goal: 'Hand in 4 spare attachments', give: [4, 1] }, { goal: 'Clear 3 stages', count: s => s.clears, need: 3 }] },
-  song: { name: 'The missing verse', from: 9, pay: [2.5, 0, 6], say: 'Old Bert tore up a song long ago. Velvet would like to sing it at the small fire.', steps: [
+  song: { name: 'The missing verse', from: 9, pay: [.6, 0, 2], say: 'Old Bert tore up a song long ago. Velvet would like to sing it at the small fire.', steps: [
     { goal: 'Find 4 scraps of paper in the camp', find: 'page', at: [[236, 708], [768, 352], [1236, 490], [556, 612]] }, { goal: 'Do 3 emotes to get people dancing', count: s => s.emoted, need: 3 }] },
-  rails: { name: 'Somebody has to', from: 12, pay: [3, 5, 0], say: 'The scrap trains keep this camp warm. The beetles of Mirefen have worked out when they leave.', steps: [
+  rails: { name: 'Somebody has to', from: 12, pay: [2.5, 4, 0], say: 'The scrap trains keep this camp warm. The beetles of Mirefen have worked out when they leave.', steps: [
     { goal: 'Defeat 40 Mire beetles (Mirefen)', count: s => s.book.beetle || 0, need: 40 }, { goal: 'Bring 2 scrap trains home (stage 8 of a world)', count: s => s.escorts, need: 2 }] },
-  calm: { name: 'Steady hands', from: 15, pay: [3, 5, 0], say: 'Kay says you shoot like the gun owes you money. Breathe, and listen to the walls.', steps: [
+  calm: { name: 'Steady hands', from: 15, pay: [1, 1, 0], say: 'Kay says you shoot like the gun owes you money. Breathe, and listen to the walls.', steps: [
     { goal: 'Hit the dummies at the range 100 times', count: s => s.range.hits, need: 100 }, { goal: 'Crack a secret room in a stage', count: s => s.vaults, need: 1 }] },
-  cure: { name: 'House call', from: 22, pay: [3, 6, 0], say: 'Nils has slept for nine days. Doc Vale can make a cure from frost wolves. Do not ask which part.', steps: [
+  cure: { name: 'House call', from: 22, pay: [2, 4, 0], say: 'Nils has slept for nine days. Doc Vale can make a cure from frost wolves. Do not ask which part.', steps: [
     { goal: 'Defeat 40 Frost wolves (Frosthollow)', count: s => s.book.wolf || 0, need: 40 }, { goal: 'Bring the cure to Nils by the tents, then tell Doc Vale', to: ['Nils', 'Doc Vale'], run: 20 }] },
-  taste: { name: 'A curious taste', from: 32, pay: [3.5, 0, 14], say: 'The Collector buys things that were nearly perfect, and has dropped some very old coins.', steps: [
+  taste: { name: 'A curious taste', from: 32, pay: [1, 0, 3], say: 'The Collector buys things that were nearly perfect, and has dropped some very old coins.', steps: [
     { goal: 'Hand in 3 spare attachments of tier 3 or better', give: [3, 3] }, { goal: 'Find 3 old coins in the camp', find: 'coin', at: [[1150, 214], [76, 700], [868, 484]] }] },
-  bloom: { name: 'Something that grows', from: 42, pay: [4, 10, 10], say: 'The wind took four glowing seeds from Fern. They need good soil, and the trains bring it.', steps: [
+  bloom: { name: 'Something that grows', from: 42, pay: [2, 5, 4], say: 'The wind took four glowing seeds from Fern. They need good soil, and the trains bring it.', steps: [
     { goal: 'Find 4 seeds in the camp', find: 'seed', at: [[424, 606], [1262, 660], [1012, 372], [500, 256]] }, { goal: 'Bring 3 scrap trains home (stage 8 of a world)', count: s => s.escorts, need: 3 }] },
 };
 // s: the step you are on, and after the last one the reward waits. paid: collected.
@@ -529,7 +531,8 @@ const qStep = (s, id) => QUESTS[id].steps[s.quests[id].s], qWon = (s, id) => !qD
 const qParts = (s, [n, t]) => Object.entries(s.inv).map(([k, c]) => [k, c, parsePart(k).t]).filter(e => e[2] >= t).sort((a, b) => a[2] - b[2]).flatMap(([k, c]) => Array(Math.min(n, c)).fill(k)).slice(0, n);
 const bits = n => { let c = 0; while (n) { c += n & 1; n >>= 1; } return c; };
 function qCount(s, id) { const q = s.quests[id], st = qStep(s, id); return !st ? [1, 1] : st.count ? [clamp(st.count(s) - q.b, 0, st.need), st.need] : st.find ? [bits(q.got), st.at.length] : st.give ? [qParts(s, st.give).length, st.give[0]] : [0, 1]; }
-const qPay = (s, id) => { const [c, cores, ribbons] = QUESTS[id].pay; return { credits: Math.round(creditPay(Math.max(QUESTS[id].from, Math.min(s.stage, TOTAL_STAGES - 1))) * c / 10) * 10, cores, ribbons }; };
+// Credits follow your stage for ten stages and then stop, so an old task left lying around is not worth a fortune later.
+const qPay = (s, id) => { const [c, cores, ribbons] = QUESTS[id].pay; return { credits: Math.round(creditPay(clamp(s.stage, QUESTS[id].from, QUESTS[id].from + 10)) * c / 10) * 10, cores, ribbons }; };
 function qStart(s, id, i) { const st = QUESTS[id].steps[i]; s.quests[id] = { s: i, b: st?.count ? st.count(s) : 0, got: 0, off: !!s.quests[id]?.off, paid: false }; }
 // Steps that count or collect are over as soon as the number is there. Gives back the tasks that moved on.
 function qTick(s) { const out = []; for (const id of qActive(s)) { const st = qStep(s, id); if (!st || !(st.count || st.find)) continue; const [n, need] = qCount(s, id); if (n >= need) { qStart(s, id, s.quests[id].s + 1); out.push(id); } } return out; }
@@ -756,6 +759,8 @@ function weatherOf(g, seed, mode, st) {
 // 0 when the sky is clear, 1 in the middle of a spell.
 function weatherK(S) { if (!S.weather || S.time < SPELL.first) return 0; const u = (S.time - SPELL.first) % SPELL.every; return Math.max(0, Math.min(1, u, SPELL.lasts - u)); }
 
+// On top of that: more health and damage (a little less extra in the last worlds, which are brutal already) and a few more enemies.
+const APOC_MORE = w => 1.24 - w * .015, APOC_CROWD = 1.12;
 // On Apocalypse every world is as tough as the one this many worlds later. Past the last world it keeps growing, by at least these factors.
 const APOC_AHEAD = 30, APOC_HP = 3.5, APOC_DMG = 1.7, APOC_BITE = w => Math.max(1, 1.55 - w * .17); // the first worlds have weaker crews, so each hit counts for more
 const apocStage = g => Math.min(WORLDS.length - 1, Math.floor(g / STAGES) + 3) * STAGES + g % STAGES;
@@ -763,14 +768,14 @@ const apocStage = g => Math.min(WORLDS.length - 1, Math.floor(g / STAGES) + 3) *
 const LEVELS = [
   { name: 'Normal', col: '#8affc8', hp: 1, dmg: 1, elite: 0, spd: 1, pay: 1, guns: [0, 0, 70, 24, 5, 1] },
   { name: 'Hard', col: '#ffb45a', hp: 1.7, dmg: 1.3, elite: .05, spd: 1.04, pay: 1.25, guns: [0, 0, 52, 34, 11, 3] },
-  { name: 'Apocalypse', col: '#ff5a6a', hp: APOC_HP, dmg: APOC_DMG, elite: .12, spd: 1.1, pay: 1.3, guns: [0, 0, 20, 50, 23, 7] },
+  { name: 'Apocalypse', col: '#ff5a6a', hp: APOC_HP, dmg: APOC_DMG, elite: .17, spd: 1.12, pay: 1.8, guns: [0, 0, 0, 50, 36, 14] },
 ];
 const cleanOpt = o => ({ lv: cleanInt(o?.lv, 0, 2, 0), rd: cleanInt(o?.rd, 0, 1, 0), day: cleanInt(o?.day, 0, 1e6, 0), n: cleanInt(o?.n, 1, WORLDS.length, 1) });
 const hpAt = g => HP_GROWTH ** (g - Math.max(0, g - 50) * .4 - Math.max(0, g - 60) * .3) * (1 + .13 * Math.min(g, 20)); // steeper in the first two worlds, gentler in the last so it does not turn into a grind
 const dmgAt = g => 1 + DMG_GROWTH * (g - Math.max(0, g - 60) * .5);
 function stageAt(g, opt = {}) {
   const st = stageInfo(g, opt.rd), L = LEVELS[opt.lv || 0];
-  if (opt.lv === 2) { const far = stageInfo(apocStage(g), opt.rd); st.hpMul = Math.max(hpAt(g + APOC_AHEAD), st.hpMul * L.hp); st.dmgMul = Math.max(dmgAt(g + APOC_AHEAD) * APOC_BITE(st.w), st.dmgMul * L.dmg); st.budget = far.budget; st.waves = far.waves; if (st.timer) st.timer = far.timer; if (st.par) st.par = far.par; }
+  if (opt.lv === 2) { const far = stageInfo(apocStage(g), opt.rd); st.hpMul = Math.max(hpAt(g + APOC_AHEAD), st.hpMul * L.hp); st.dmgMul = Math.max(dmgAt(g + APOC_AHEAD) * APOC_BITE(st.w), st.dmgMul * L.dmg); st.hpMul *= APOC_MORE(st.w); st.dmgMul *= APOC_MORE(st.w); st.budget = far.budget * APOC_CROWD; st.waves = far.waves; if (st.timer) st.timer = far.timer; if (st.par) st.par = far.par; }
   else { st.hpMul *= L.hp; st.dmgMul *= L.dmg; } if (st.par) st.par = Math.round(st.par * (opt.lv ? 1.25 : 1)); return st;
 }
 const levelOpen = (save, w, lv) => lv === 0 ? save.stage >= w * STAGES : lv === 1 ? save.stage >= (w + 1) * STAGES : save.lvls[0][w] >= STAGES;
@@ -871,6 +876,8 @@ function carry(save, id) { save.gun = id; const p = save.paints[id]; if (p && ow
 // Saved builds are switched off for now. What people saved stays in their save file.
 const SETS_MAX = 6, cleanSetName = n => String(n ?? '').replace(/[^ -~]/g, '').trim().slice(0, 14);
 function cleanSets(l) { return (Array.isArray(l) ? l.slice(0, SETS_MAX) : []).map(q => { if (!q || !Object.hasOwn(GUNS, String(q.gun)) || !Object.hasOwn(GADGETS, String(q.gadget))) return null; const equip = {}; for (const k of Object.keys(SLOTS)) { const p = typeof q.equip?.[k] === 'string' && parsePart(q.equip[k]); if (p && p.slot === k) equip[k] = p.key; } return { name: cleanSetName(q.name) || GUNS[q.gun].name, gun: q.gun, gadget: q.gadget, paint: Object.hasOwn(LOOKS.paint.items, String(q.paint)) ? q.paint : 'steel', equip }; }).filter(Boolean); }
+// How far the tutorial got: 0 to 4 in the first stage, 5 to 7 in the camp, then it is over.
+const TUT_END = 8;
 // ---------- save file ----------
 // A friend code never changes and belongs to one account. Friends are kept as { code, name, look, at }.
 const FRIEND_LEN = 8, MAX_FRIENDS = 60, CODE_ABC = 'ABCDEFGHJKLMNPQRSTVWXYZ', makeCode = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), v => CODE_ABC[v % CODE_ABC.length]).join('');
@@ -884,7 +891,7 @@ function befriend(save, code, name, look) {
 }
 function newSave() {
   return { v: 1, name: 'Gunner', cur: { scrap: 60, credits: 0, cores: 0, ribbons: 3 }, xp: 0, rank: 1, stage: 0, stars: {}, inv: { 'comp|1': 1, 'dot|1': 2 },
-    range: { hits: 0 }, track: [], quests: {}, hold: null, sets: [], crew: null, crewGot: [], goals: 0, clears: 0, roads: {}, escorts: 0, wheel: ['wave', 'cheer', 'laugh', 'dance', 'bow', 'sit', 'stop', 'help'], favs: [], emoted: 0, cheers: 0, synced: 0, gun: 'pistol', guns: ['pistol'], equip: {}, tune: 0, tal: {}, look: { ...DEFAULT_LOOK }, owned: [], gadget: 'frag', gadgets: ['frag'], tree: {}, gunR: {}, care: 0, sold: [], merges: 0, claimed: [], best: WORLDS.map(() => 0), lvls: [WORLDS.map(() => 0), WORLDS.map(() => 0)], mast: {}, paints: {}, rush: {}, vaults: 0, book: {}, pages: [], code: makeCode(FRIEND_LEN), friends: [], daily: { day: 0, best: 0, tries: 0, paid: 0 }, vol: .5, music: .5, shake: true, played: 0, runs: 0, kills: 0 };
+    range: { hits: 0 }, track: [], quests: {}, hold: null, sets: [], crew: null, crewGot: [], goals: 0, clears: 0, roads: {}, escorts: 0, wheel: ['wave', 'cheer', 'laugh', 'dance', 'bow', 'sit', 'stop', 'help'], favs: [], emoted: 0, cheers: 0, synced: 0, tut: 0, gun: 'pistol', guns: ['pistol'], equip: {}, tune: 0, tal: {}, look: { ...DEFAULT_LOOK }, owned: [], gadget: 'frag', gadgets: ['frag'], tree: {}, gunR: {}, care: 0, sold: [], merges: 0, claimed: [], best: WORLDS.map(() => 0), lvls: [WORLDS.map(() => 0), WORLDS.map(() => 0)], mast: {}, paints: {}, rush: {}, vaults: 0, book: {}, pages: [], code: makeCode(FRIEND_LEN), friends: [], daily: { day: 0, best: 0, tries: 0, paid: 0 }, vol: .5, music: .5, shake: true, played: 0, runs: 0, kills: 0 };
 }
 const cleanInt = (v, lo, hi, d) => Number.isFinite(v) ? clamp(Math.floor(v), lo, hi) : d;
 // ---------- crews ----------
@@ -968,6 +975,7 @@ function cleanSave(o) {
   s.care = cleanInt(o.care, 0, 1e12, Math.floor(s.runs / CARE_RUNS));
   // Gadget upgrades used to be two straight paths costing 3, 6 and 10 cores. Hand those cores back for the new trees.
   if (o.gadUp && !o.tree) for (const u of Object.values(o.gadUp)) if (Array.isArray(u)) for (const n of [u[0], u[1]]) s.cur.cores += [0, 3, 9, 19][cleanInt(n, 0, 3, 0)];
+  s.tut = cleanInt(o.tut, 0, TUT_END, s.stage || o.runs ? TUT_END : 0);
   s.quests = {}; for (const id in QUESTS) { const q = o.quests?.[id]; if (q && typeof q === 'object') s.quests[id] = cleanQuest(s, id, q); }
   return s;
 }
@@ -1079,7 +1087,7 @@ function wear(save, cat, id) {
 }
 // Part tiers per world: a roll lands on a bonus, and the bonus lifts the world's base tier.
 // One list for each level: Hard and Apocalypse move the odds towards the higher tiers.
-const LOOT = [[[60, 0], [32, .6], [8, 1.1]], [[43, 0], [38, .6], [16, 1.1], [3, 1.7]], [[22, 0], [40, .6], [28, 1.1], [10, 1.7]]], partTier = (w, bonus) => 1 + Math.floor(w * .7 + bonus);
+const LOOT = [[[60, 0], [32, .6], [8, 1.1]], [[43, 0], [38, .6], [16, 1.1], [3, 1.7]], [[8, 0], [32, .6], [38, 1.1], [22, 1.7]]], partTier = (w, bonus) => 1 + Math.floor(w * .7 + bonus);
 const partOdds = (w, lv = 0) => { const m = new Map(); for (const [c, b] of LOOT[lv]) m.set(partTier(w, b), (m.get(partTier(w, b)) || 0) + c); return [...m]; };
 function rollPart(w, luck, rnd = Math.random, lv = 0) {
   let r = rnd() * 100;
@@ -1126,7 +1134,7 @@ function payout(save, g, res, rnd, opt = {}) {
     if (st.kind === 'boss' && !isNew) lines.ribbons += 1;
     if (st.kind === 'boss') lines.cores += Math.round((isNew ? 9 + at.w * 3 : 2 + Math.floor(at.w / 2)) * at.pay);
     if (st.kind === 'mini') lines.cores += Math.round((isNew ? 4 + at.w : 1) * at.pay);
-    const n = 1 + (st.kind === 'boss' ? 1 : 0) + (isNew ? 1 : 0);
+    const n = 1 + (st.kind === 'boss' ? 1 : 0) + (isNew ? 1 : 0) + (lv === 2 ? 1 : 0); if (lv === 2 && !isNew) lines.ribbons += 1;
     for (let i = 0; i < n; i++) parts.push(rollPart(at.w, stats.luck, rnd, lv));
     if (g === own && !lv) {
       stars = 1 | (res.hurt <= .5 ? 2 : 0) | (!st.par || res.time <= st.par ? 4 : 0);
@@ -1135,7 +1143,7 @@ function payout(save, g, res, rnd, opt = {}) {
       save.stars[g] = (save.stars[g] || 0) | stars;
     }
     if (st.kind === 'escort') save.escorts++; if (isNew && !lv && forkOf(g) >= 0 && FORKS[forkOf(g)][0] === g % STAGES) { const r = save.roads[st.w] ??= []; r[forkOf(g)] = opt.rd ? 1 : 0; }
-    if (isNew) { if (lv) lines.ribbons += lv === 2 ? 2 : 1; if (!lv) save.stage++; else save.lvls[lv - 1][st.w]++; }
+    if (isNew) { if (lv) lines.ribbons += lv === 2 ? 3 : 1; if (!lv) save.stage++; else save.lvls[lv - 1][st.w]++; }
   }
   // The first win over a boss always comes with a good gun.
   const worldDone = isNew && st.kind === 'boss', gun = worldDone ? gainGun(save, LEVELS[lv].guns, rnd) : null;
@@ -4259,7 +4267,7 @@ function drawPet(p, t, left) {
 // What is printed on the buttons, in the browser's order, for the three common makes.
 const PAD_NAMES = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu'], sony: ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options'], nin: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', 'Minus', 'Plus'] };
 let padMake = 'xbox', padFrom = 'lobby';
-const PB = i => i === 12 ? 'Up' : PAD_NAMES[padMake][i];
+const PB = i => Number(i) === 13 ? 'D-pad down' : i === 12 ? 'Up' : PAD_NAMES[padMake][i];
 const makeOf = id => /054c|sony|dualsense|dualshock|playstation|^wireless controller/i.test(id) ? 'sony' : /057e|nintendo|pro controller|joy-?con/i.test(id) ? 'nin' : 'xbox';
 function setMake(id) {
   padMake = makeOf(id); document.querySelectorAll('.pk[data-b]').forEach(e => { e.textContent = PB(e.dataset.b); });
@@ -4307,7 +4315,7 @@ function padPoll(dt) {
   pad.mx = pad.my = 0; if (!p || !padOn) return;
   const [lx, ly] = stick(p.axes[0], p.axes[1]), [rx, ry] = stick(p.axes[2], p.axes[3]);
   if (sayAt && (rx || ry)) { const n = R((Math.atan2(ry, rx) + Math.PI / 2) / (Math.PI * 2) * WHEEL + WHEEL) % WHEEL; if (n !== sayPick) sayTurn(n - sayPick); }
-  if (inLobby()) { if (sayAt) { pad.mx = lx; pad.my = ly; return; } pad.mx = lx || (now[15] - now[14]) || 0; pad.my = ly || (now[13] - now[12]) || 0; if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !mouse.down) pad.aim = Math.atan2(ly, lx); return; }
+  if (inLobby()) { if (sayAt) { pad.mx = lx; pad.my = ly; return; } pad.mx = lx; pad.my = ly; if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !mouse.down) pad.aim = Math.atan2(ly, lx); return; }
   if (run && !run.paused) {
     pad.mx = lx; pad.my = ly;
     if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !mouse.down) pad.aim = Math.atan2(ly, lx);
@@ -4336,9 +4344,10 @@ function padMenu(i) {
   if (inLobby()) {
     if (rng && i === 7) { mouse.down = true; tapped.add('fire'); return; } if (rng && i === 2) { tapped.add('KeyR'); return; }
     if (sayAt && (i === 14 || i === 15)) return sayTurn(i === 15 ? 1 : -1);
-    if (sayAt && (i === 0 || i === 8)) return emote(wheel()[sayPick]);
+    if (sayAt && (i === 0 || i === 8 || i === 13)) return emote(wheel()[sayPick]);
     if (sayAt && i === 1) return openSay(false);
     if ((i === 8 || i === 1) && stopEmote()) return; if (i === 8) return openSay(true);
+    if (i === 13) return stopEmote() || openSay(true);
     if (i === 4) return go('online');
     if (i === 5) return visit(SPOTS.find(s => s.gate));
     if (i === 9) return go('settings');
@@ -4654,6 +4663,7 @@ function canRevive() { const S = run?.scene, me = S?.players.find(q => q.id === 
 const lookOf = (S, id) => S.players.find(p => p.id === id)?.look;
 // role: solo | host | guest. scene is a Sim, or a guest's copy of the host's Sim (net.js).
 function startRun(scene, role, me) {
+  if (save.tut === 7 && save.stage) save.tut = TUT_END;
   errand = null; run = { scene, role, me, slain: {}, paused: false, acc: 0, born: {}, found: [], seen: 0, rares: [], rate: scrapRate(save, scene.g, scene.mode, scene.opt), art: buildMapArt(scene.map, scene.st.w, scene.seed), over: false }; if (scene.map.rail) railArt(run.art, scene);
   bubbles = {}; pings = []; sayAt = 0; drawSay(); flightZ.clear();
   fx = []; recoil = {}; keys.clear(); tapped.clear(); mouse.down = mouse.alt = false;
@@ -5109,7 +5119,7 @@ function trackFrame(now) {
 let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.1, (now - last) / 1000); last = now; padPoll(dt); touchPoll(); trackFrame(now); unsayFrame(); matesFrame(now);
+  const dt = Math.min(.1, (now - last) / 1000); last = now; padPoll(dt); touchPoll(); trackFrame(now); unsayFrame(); matesFrame(now); tutFrame(dt);
   if (!run) return menuFrame(now / 1000, dt);
   campShown = false;
   if (gala) endGala(true);
@@ -5185,7 +5195,7 @@ PHONE.addEventListener('change', () => setTouch(PHONE.matches)); if (PHONE.match
 // The host runs the simulation. Guests send input, receive snapshots and predict their own movement.
 
 // Raise this whenever messages or stages change, so mismatched versions say so instead of misbehaving.
-const NET_V = 9, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
+const NET_V = 10, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
 const TAGS = ['', 'elite', 'champ', 'boss'], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 // PeerJS (src/peerjs.min.js, MIT licence) and its free public server introduce players by room code.
 // After that the game runs directly between them.
@@ -5479,7 +5489,7 @@ function questStep(dt) {
 const taskReady = id => { const st = qStep(save, id); return qWon(save, id) || !!st && (!!st.run || !!st.give && qParts(save, st.give).length >= st.give[0]); };
 // Where your tasks want you next, for the marks at the edge of the screen.
 function questMarks() {
-  const out = findSpots().map(o => ({ x: o.x, y: o.y, c: '#8fc8ff', far: 340 })), T = SPOTS.find(s => s.tab === 'tasks'); if (errand) for (const p of locals) if (errand.stops.includes(p.name)) out.push({ x: p.x, y: p.y - 10, c: '#8affa0', far: 1e9 }); if (!errand && qActive(save).some(id => !save.quests[id].off && taskReady(id))) out.push({ x: T.x, y: T.y - 10, c: '#ffe15a', far: 1e9 }); return out;
+  const out = findSpots().map(o => ({ x: o.x, y: o.y, c: '#8fc8ff', far: 340 })), T = SPOTS.find(s => s.tab === 'tasks'); if (errand) for (const p of locals) if (errand.stops.includes(p.name)) out.push({ x: p.x, y: p.y - 10, c: '#8affa0', far: 1e9 }); if (!errand && qActive(save).some(id => !save.quests[id].off && taskReady(id))) out.push({ x: T.x, y: T.y - 10, c: '#ffe15a', far: 1e9 }); const tu = tutStep(), G0 = tu >= 0 && SPOTS.find(s => s.tab === (tu === 5 ? 'workshop' : 'travel')); if (G0) out.push({ x: G0.x, y: G0.y - 10, c: '#ffe15a', far: 1e9, tut: 1 }); return out;
 }
 const MATE_COL = ['#5ab4ff', '#8affa0', '#ff9ad8', '#ffe15a', '#ffb45a'], mateCol = id => MATE_COL[id % MATE_COL.length];
 // What a friend is next to, in words.
@@ -5492,6 +5502,43 @@ function friendFrame(ox, oy) {
     G.font = '10px Px'; const w = G.measureText(f.name).width / 2 + 4; text(f.name, clamp(X - Math.cos(a) * 14, w, VW - w), clamp(Y - Math.sin(a) * 15 + 3, 12, VH - 6), mateCol(f.id));
   }
 }
+// ---------- tutorial ----------
+// One line at a time, and it waits until you have done it. No enemies come before you have moved and fired.
+const tutIn = () => touchOn && !padOn ? ' and tap its name' : ' and press ' + (padOn ? PB(0) : 'E');
+const TUT = [
+  [() => touchOn && !padOn ? 'Left thumb' : padOn ? 'Left stick' : 'W A S D', 'Move around'],
+  [() => touchOn && !padOn ? 'Right thumb' : padOn ? 'Right stick, ' + PB(7) : 'Mouse', () => touchOn && !padOn ? 'Slide to aim and fire' : padOn ? 'Aim, and hold ' + PB(7) + ' to fire' : 'Aim, and hold the left button to fire'],
+  [() => touchOn && !padOn ? 'Dash' : padOn ? PB(0) : 'Space', 'Nothing can hurt you while you dash'],
+  [() => touchOn && !padOn ? 'Gadget' : padOn ? PB(1) : 'E', 'Throw your grenade at a group of them'],
+  [null, 'Defeat every wave. What they drop comes home with you'],
+  [null, () => 'Follow the arrow to the Gunsmith' + tutIn()],
+  [null, 'Pick a part, then press Equip'],
+  [null, () => tab === 'travel' ? 'Press Start. Good luck!' : save.stage ? 'Your gun is better now. Follow the arrow to the Gate' : 'Follow the arrow to the Gate and play your first stage'],
+];
+let tutKey = '', tutDid = 0, tutWas = null;
+function tutStep() {
+  if (save.tut >= TUT_END) return -1;
+  if (run) { const S = run.scene; return save.tut < 5 && run.role === 'solo' && S.g === 0 && !S.mode && !S.lv && S.state === 'play' && !run.paused ? save.tut : -1; }
+  if (gala || crate || Net.role === 'guest' || save.stage > 2 || $('#over').firstChild) return -1;
+  if (!save.stage || save.tut === 7) return tab === 'lobby' || tab === 'travel' ? 7 : -1;
+  return tab === 'lobby' ? 5 : tab === 'workshop' ? 6 : -1;
+}
+const tutSet = n => { save.tut = n; tutDid = 0; tutWas = null; store(); };
+function tutFrame(dt) {
+  if (save.tut < TUT_END) {
+    if (!run && save.stage && save.tut < 5) tutSet(5);
+    if (!run && save.stage && save.tut < 7 && Object.keys(save.equip).length) { tutSet(7); sfx('star'); }
+    const n = tutStep();
+    if (run && n >= 0) {
+      const S = run.scene, p = S.players[0], was = tutWas ?? p; if (n < 2 && !S.wave) { S.gap = 1.2; S.time = 0; }
+      if (n === 0) tutDid += Math.hypot(p.vx, p.vy) > 20 ? dt / .9 : 0; else if (n === 1) tutDid += p.ammo < was.ammo ? .2 : 0; else if (n === 2) tutDid += p.dashT > 0 ? 1 : 0; else if (n === 3) tutDid += p.gadT > was.gadT ? 1 : 0;
+      tutWas = { ammo: p.ammo, gadT: p.gadT }; if (tutDid >= 1) { tutSet(n + 1); sfx('star', 1.1, .7); }
+    }
+  }
+  const n = tutStep(), box = $('#tut'), [k, t] = TUT[n] ?? [], key = n < 0 ? '' : [n, k?.() ?? '', typeof t === 'function' ? t() : t, run ? 'f' : tab].join('|'); if (key === tutKey) return; tutKey = key;
+  box.hidden = n < 0; if (n < 0) return; const [, tag, line] = key.split('|'); box.className = run ? 'fight' : tab === 'lobby' ? 'camp' : 'in';
+  box.replaceChildren(el('span', cls('pips'), ...TUT.map((_, i) => el('i', cls(i < n ? 'f' : i === n ? 'n' : '')))), el('p', tag ? el('b', tag) : '', line), padOn ? '' : btn('Skip', () => { tutSet(TUT_END); sfx('back'); }));
+}
 function matesFrame(now) {
   if (now - matesAt < 400) return; matesAt = now; const box = $('#here'), rows = inLobby() && !rng ? [...friends.values()].map(f => [f.id, f.name, Net.at[f.id] ? placeOf(f) : 'Just arrived', f.look]) : [], key = JSON.stringify(rows); if (key === matesKey) return; matesKey = key;
   box.replaceChildren(...rows.map(([id, name, place, look]) => el('div', cls('row'), { style: 'border-color:' + mateCol(id) }, headshot(look), el('span', cls('col'), { style: 'gap:0' }, el('b', { style: 'color:' + mateCol(id) }, name), dim(place)))));
@@ -5499,7 +5546,7 @@ function matesFrame(now) {
 function drawQuestMarks(t, ox, oy) {
   const hop = CALM ? 0 : R(Math.abs(Math.sin(t * 3.5)) * 3);
   for (const p of errand ? locals : []) { if (!errand.stops.includes(p.name)) continue; const x = R(p.x) - ox, y = R(p.y) - oy - 38 - hop; if (x < 0 || x > VW || y < 0 || y > VH) continue; text('!', x, y + 7, '#8affa0', 2); }
-  for (const m of questMarks()) { const x = m.x - ox, y = m.y - oy; if (x > 8 && x < VW - 8 && y > 8 && y < VH - 8 || Math.hypot(m.x - you.x, m.y - you.y) > m.far) continue; const a = Math.atan2(y - VH / 2, x - VW / 2), k = Math.min((VW / 2 - 12) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - 12) / Math.abs(Math.sin(a) || 1e-6)), X = VW / 2 + Math.cos(a) * k, Y = VH / 2 + Math.sin(a) * k; G.save(); G.translate(R(X), R(Y)); G.rotate(a); G.fillStyle = INK; G.beginPath(); G.moveTo(8, 0); G.lineTo(-5, -7); G.lineTo(-5, 7); G.fill(); G.fillStyle = m.c; G.beginPath(); G.moveTo(6, 0); G.lineTo(-4, -5); G.lineTo(-4, 5); G.fill(); G.restore(); }
+  for (const m of questMarks()) { const x = m.x - ox, y = m.y - oy; if (m.tut && x > 8 && x < VW - 8 && y > 8 && y < VH - 8) for (let j = 0; j < 7; j++) { const Y = Math.max(20, y - 74) + j - hop; G.fillStyle = INK; G.fillRect(R(x) - 8 + j, Y - 1, 16 - j * 2, 3); } if (m.tut && x > 8 && x < VW - 8 && y > 8 && y < VH - 8) for (let j = 0; j < 6; j++) { G.fillStyle = '#ffe15a'; G.fillRect(R(x) - 6 + j, Math.max(20, y - 74) + j - hop, 12 - j * 2, 1); } if (x > 8 && x < VW - 8 && y > 8 && y < VH - 8 || Math.hypot(m.x - you.x, m.y - you.y) > m.far) continue; const a = Math.atan2(y - VH / 2, x - VW / 2), k = Math.min((VW / 2 - 12) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - 12) / Math.abs(Math.sin(a) || 1e-6)), X = VW / 2 + Math.cos(a) * k, Y = VH / 2 + Math.sin(a) * k; G.save(); G.translate(R(X), R(Y)); G.rotate(a); G.fillStyle = INK; G.beginPath(); G.moveTo(8, 0); G.lineTo(-5, -7); G.lineTo(-5, 7); G.fill(); G.fillStyle = m.c; G.beginPath(); G.moveTo(6, 0); G.lineTo(-4, -5); G.lineTo(-4, 5); G.fill(); G.restore(); }
   if (errand) { const s = Math.max(0, errand.left), c = s < 6 ? '#ff6a6a' : '#ffe15a', x = VW / 2; G.fillStyle = 'rgba(12,8,18,.8)'; G.fillRect(x - 41, 10, 82, 24); text(s.toFixed(1), x, 24, c, 2); G.fillStyle = '#3a3146'; G.fillRect(x - 36, 28, 72, 2); G.fillStyle = c; G.fillRect(x - 36, 28, R(72 * s / errand.max), 2); }
 }
 function visit(s) { sfx(s.gate ? 'portal' : 'hello'); go(s.tab, true); }
@@ -5714,7 +5761,7 @@ function lobbyTab() {
   alerts = spotAlerts();
   const face = mk(18, 16); face.getContext('2d').drawImage(playerSprite(save.look), -1, -5);
   return [el('div', { id: 'card' }, el('div', cls('face'), pic(face, 2)), el('div', cls('col'), { style: 'gap:2px' }, row(el('span', save.name), el('span', cls('hot'), 'Rank ' + save.rank)), el('div', cls('xp'), { title: save.xp + ' of ' + rankNeed(save.rank) + ' XP' }, el('i', { style: `width:${save.xp / rankNeed(save.rank) * 100}%` })))),
-    el('div', { id: 'wallet' }, ...wallet()), el('div', { id: 'quick' }, btn([keyTag(3, 'M'), 'Map'], () => go('map')), btn([keyTag(5), 'Travel'], () => visit(SPOTS.find(s => s.gate))), btn([keyTag(2), 'Friends'], () => go('people')), btn([keyTag(8, 'C'), 'Emotes'], () => sayAt || !stopEmote() ? openSay() : 0), btn([keyTag(4), 'Play together'], () => go('online'), cls('padonly')), btn([keyTag(9), 'Settings'], () => go('settings'), cls('padonly'))), el('div', { id: 'spot', hidden: true })];
+    el('div', { id: 'wallet' }, ...wallet()), el('div', { id: 'quick' }, btn([keyTag(3, 'M'), 'Map'], () => go('map')), btn([keyTag(5), 'Travel'], () => visit(SPOTS.find(s => s.gate))), btn([keyTag(2), 'Friends'], () => go('people')), btn([keyTag(13, 'C'), 'Emotes'], () => sayAt || !stopEmote() ? openSay() : 0), btn([keyTag(4), 'Play together'], () => go('online'), cls('padonly')), btn([keyTag(9), 'Settings'], () => go('settings'), cls('padonly'))), el('div', { id: 'spot', hidden: true })];
 }
 function showSpot(s) {
   const box = $('#spot'); if (!box) return; box.hidden = !s; if (!s) return;
@@ -6068,7 +6115,7 @@ function travelTab() {
   return [list, el('div', cls('col grow'), { style: 'justify-content:space-between' },
     el('div', cls('shade'), el('h1', W.name), el('p', W.blurb), save.stage >= TOTAL_STAGES ? el('p', cls('hot'), 'Campaign complete. Every world is yours.') : '', levels, el('div', cls('row'), { style: 'gap:9px;margin-top:4px' }, dim('Attachments here:'), ...odds.map(([t, c]) => el('span', { style: 'color:' + TIER_COL[Math.min(MAX_TIER, t) - 1] }, 'T' + Math.min(MAX_TIER, t) + ' ' + c + '%')))),
     el('div', cls('panel col'), row(nodes, el('span', cls('grow')), endless), el('div', cls('row between'), { style: 'gap:12px' }, el('div', cls('col'), { style: 'gap:1px;flex:0 1 auto' }, el('h2', st.goal), forkOf(selStage) < 0 ? '' : el('span', el('b', { style: 'font-weight:400;color:' + (rd ? '#ffb45a' : '#8fc8ff') }, ROAD_NAMES[st.w][rd]), dim(rd ? ': tougher, and pays ' + Math.round(BACK_PAY * 100 - 100) + '% more' : ': the usual way'), roadHeld(save, selStage, selLv) >= 0 ? dim('. Locked until they meet') : ''), st.twist ? el('span', cls('hot'), TWISTS[st.twist].join(': ')) : dim(W.hazText), el('span', { style: 'white-space:pre' }, 'Your gun power ', el('b', cls(mine >= need ? 'good' : 'bad'), fmtNum(mine)), dim('   suggested ' + fmtNum(need)))),
-      el('div', cls('col'), { style: 'gap:1px;min-width:150px' }, ...(selLv ? [el('span', { style: 'color:' + LEVELS[selLv].col }, selLv === 2 ? st.w + 3 < WORLDS.length ? 'As tough as ' + WORLDS[st.w + 3].name + ', or worse' : 'Worse than anything in the campaign' : 'Enemies: x' + LEVELS[selLv].hp + ' health, x' + LEVELS[selLv].dmg + ' damage'), dim(selLv === 2 ? 'Bosses are furious early, and it pays like ' + (st.w + 3 < WORLDS.length ? WORLDS[st.w + 3].name : 'the last world') + ', plus ' + Math.round((1.3 + Math.max(0, st.w - 5) * .15) * 100 - 100) + '%' : 'Pays +' + Math.round(LEVELS[selLv].pay * 100 - 100) + '% scrap, credits and cores'), dim('Attachments roll higher tiers')] : [star(1, 'Clear the stage'), star(2, 'Lose under half your health in total'), star(4, st.par ? 'Finish within ' + st.par + 's' : 'Last the full timer')])), start)))];
+      el('div', cls('col'), { style: 'gap:1px;min-width:150px' }, ...(selLv ? [el('span', { style: 'color:' + LEVELS[selLv].col }, selLv === 2 ? st.w + 3 < WORLDS.length ? 'As tough as ' + WORLDS[st.w + 3].name + ', or worse' : 'Worse than the whole campaign' : 'Enemies: x' + LEVELS[selLv].hp + ' health, x' + LEVELS[selLv].dmg + ' damage'), dim(selLv === 2 ? 'Pays like ' + (st.w + 3 < WORLDS.length ? WORLDS[st.w + 3].name : 'the last world') + ', plus ' + Math.round((LEVELS[2].pay + Math.max(0, st.w - 5) * .15) * 100 - 100) + '%' : 'Pays +' + Math.round(LEVELS[selLv].pay * 100 - 100) + '% scrap, credits and cores'), dim(selLv === 2 ? '1 more attachment and ribbon a win' : 'Attachments roll higher tiers')] : [star(1, 'Clear the stage'), star(2, 'Lose under half your health in total'), star(4, st.par ? 'Finish within ' + st.par + 's' : 'Last the full timer')])), start)))];
 }
 
 // ---------- workshop ----------
@@ -6463,11 +6510,12 @@ function peopleTab() {
 }
 
 // ---------- settings ----------
-const controlsList = () => touchOn && !padOn ? el('div', cls('stats'), { style: 'grid-template-columns:auto 1fr' }, dim('Move'), el('span', 'Left thumb, anywhere on the left'), dim('Aim and fire'), el('span', 'Right thumb, slide to aim'), dim('Quick shot'), el('span', 'Tap on the right to shoot the nearest enemy'), dim('The rest'), el('span', 'Buttons on the right edge'), dim('In the camp'), el('span', 'Jump on a stretched hide to fly across. Walk into the shooting range and use your right thumb to shoot.')) : el('div', cls('stats'), { style: 'grid-template-columns:auto 1fr' }, dim('In the camp'), el('span', 'Jump on a stretched hide to fly across.'), dim('Move'), el('span', cls('kk'), 'WASD or arrow keys'), el('span', cls('pk'), 'Left stick'), dim('Aim'), el('span', cls('kk'), 'Mouse'), el('span', cls('pk'), 'Right stick'), dim('Fire'), el('span', cls('kk'), 'Left button'), el('span', cls('pk'), PB(7) + ' or ' + PB(5)), dim('Dash'), el('span', cls('kk'), 'Space, Shift or right button'), el('span', cls('pk'), PB(0) + ' or ' + PB(6)), dim('Gadget'), el('span', cls('kk'), 'E or Q'), el('span', cls('pk'), PB(4) + ' or ' + PB(1)), dim('Reload'), el('span', cls('kk'), 'R'), el('span', cls('pk'), PB(2)), dim('Help a teammate up'), el('span', cls('kk'), 'Hold F'), el('span', cls('pk'), 'Hold ' + PB(3)), dim('Emotes'), el('span', cls('kk'), 'C, then 1 to 8'), el('span', cls('pk'), 'D-pad down, or ' + PB(8) + ' in the camp. Right stick to choose'), dim('Stop an emote'), el('span', cls('kk'), 'C again, or walk'), el('span', cls('pk'), PB(1) + ' in the camp, D-pad down in a fight, or walk'), dim('Marker for the team'), el('span', cls('kk'), 'G or middle button'), el('span', cls('pk'), PB(3)), dim('Shooting range'), el('span', cls('kk'), 'Walk in and shoot'), el('span', cls('pk'), 'Walk in, ' + PB(7) + ' to shoot'), dim('Pause'), el('span', cls('kk'), 'Esc'), el('span', cls('pk'), PB(9)), dim('Upgrades'), el('span', cls('kk'), '1, 2, 3'), el('span', cls('pk'), 'D-pad'), dim('Talk to people'), el('span', cls('kk'), 'E, when they have a mark'), el('span', cls('pk'), PB(0) + ', when they have a mark'), dim('Camp map'), el('span', cls('kk'), 'M'), el('span', cls('pk'), PB(3)), dim('Friends'), el('span', cls('kk'), 'Button in the camp'), el('span', cls('pk'), PB(2) + ', in the camp or at a stall'), dim('Play together'), el('span', cls('kk'), 'Radio in the camp'), el('span', cls('pk'), PB(4) + ' in the camp'), dim('Travel'), el('span', cls('kk'), 'Button in the camp'), el('span', cls('pk'), PB(5) + ' in the camp'), dim('Menus'), el('span', cls('kk'), 'Mouse'), el('span', cls('pk'), 'D-pad or left stick, ' + PB(0) + ' to pick, ' + PB(1) + ' to go back'), dim('Next stall, read on'), el('span', cls('kk'), 'Map, wheel'), el('span', cls('pk'), PB(4) + ' and ' + PB(5) + ', right stick'));
+const controlsList = () => touchOn && !padOn ? el('div', cls('stats'), { style: 'grid-template-columns:auto 1fr' }, dim('Move'), el('span', 'Left thumb, anywhere on the left'), dim('Aim and fire'), el('span', 'Right thumb, slide to aim'), dim('Quick shot'), el('span', 'Tap on the right to shoot the nearest enemy'), dim('The rest'), el('span', 'Buttons on the right edge'), dim('In the camp'), el('span', 'Jump on a stretched hide to fly across. Walk into the shooting range and use your right thumb to shoot.')) : el('div', cls('stats'), { style: 'grid-template-columns:auto 1fr' }, dim('In the camp'), el('span', 'Jump on a stretched hide to fly across.'), dim('Move'), el('span', cls('kk'), 'WASD or arrow keys'), el('span', cls('pk'), 'Left stick'), dim('Aim'), el('span', cls('kk'), 'Mouse'), el('span', cls('pk'), 'Right stick'), dim('Fire'), el('span', cls('kk'), 'Left button'), el('span', cls('pk'), PB(7) + ' or ' + PB(5)), dim('Dash'), el('span', cls('kk'), 'Space, Shift or right button'), el('span', cls('pk'), PB(0) + ' or ' + PB(6)), dim('Gadget'), el('span', cls('kk'), 'E or Q'), el('span', cls('pk'), PB(4) + ' or ' + PB(1)), dim('Reload'), el('span', cls('kk'), 'R'), el('span', cls('pk'), PB(2)), dim('Help a teammate up'), el('span', cls('kk'), 'Hold F'), el('span', cls('pk'), 'Hold ' + PB(3)), dim('Emotes'), el('span', cls('kk'), 'C, then 1 to 8'), el('span', cls('pk'), 'D-pad down. Right stick to choose, ' + PB(0) + ' to do it'), dim('Stop an emote'), el('span', cls('kk'), 'C again, or walk'), el('span', cls('pk'), PB(1) + ' in the camp, D-pad down in a fight, or walk'), dim('Marker for the team'), el('span', cls('kk'), 'G or middle button'), el('span', cls('pk'), PB(3)), dim('Shooting range'), el('span', cls('kk'), 'Walk in and shoot'), el('span', cls('pk'), 'Walk in, ' + PB(7) + ' to shoot'), dim('Pause'), el('span', cls('kk'), 'Esc'), el('span', cls('pk'), PB(9)), dim('Upgrades'), el('span', cls('kk'), '1, 2, 3'), el('span', cls('pk'), 'D-pad'), dim('Talk to people'), el('span', cls('kk'), 'E, when they have a mark'), el('span', cls('pk'), PB(0) + ', when they have a mark'), dim('Camp map'), el('span', cls('kk'), 'M'), el('span', cls('pk'), PB(3)), dim('Friends'), el('span', cls('kk'), 'Button in the camp'), el('span', cls('pk'), PB(2) + ', in the camp or at a stall'), dim('Play together'), el('span', cls('kk'), 'Radio in the camp'), el('span', cls('pk'), PB(4) + ' in the camp'), dim('Travel'), el('span', cls('kk'), 'Button in the camp'), el('span', cls('pk'), PB(5) + ' in the camp'), dim('Menus'), el('span', cls('kk'), 'Mouse'), el('span', cls('pk'), 'D-pad or left stick, ' + PB(0) + ' to pick, ' + PB(1) + ' to go back'), dim('Next stall, read on'), el('span', cls('kk'), 'Map, wheel'), el('span', cls('pk'), PB(4) + ' and ' + PB(5) + ', right stick'));
 function settingsTab() {
   const name = nameInput(), box = el('textarea', { id: 'savebox', spellcheck: false, placeholder: 'Save text appears here. Paste one to load it.' });
   return [el('div', cls('panel col grow scroll'), el('h2', 'Settings'), row(el('label', { htmlFor: 'name' }, 'Name'), name), row(el('label', { htmlFor: 'vol' }, 'Sound'), el('input', { id: 'vol', type: 'range', min: 0, max: 1, step: .05, value: save.vol, oninput: e => { save.vol = Number(e.target.value); if (master) master.gain.value = save.vol; store(); }, onchange: () => sfx('get') })), row(el('label', { htmlFor: 'music' }, 'Music'), el('input', { id: 'music', type: 'range', min: 0, max: 1, step: .05, value: save.music, oninput: e => { save.music = Number(e.target.value); if (musicGain) musicGain.gain.value = save.music * .5; store(); } })),
     row(btn('Screen shake: ' + (save.shake ? 'on' : 'off'), () => { save.shake = !save.shake; act(true, 'ui'); }), btn('Full screen', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}))),
+    row(Net.role ? '' : btn(save.tut < TUT_END ? 'Skip the tutorial' : 'Play the tutorial', () => { if (save.tut < TUT_END) { tutSet(TUT_END); sfx('ui'); drawMenu(); } else { tutSet(0); sfx('ui'); playSolo(0); } })),
     el('h2', { style: 'margin-top:8px' }, 'Controls'), controlsList()),
   el('div', cls('panel col grow'), el('h2', 'Save'), el('p', `${save.runs} runs, ${fmtNum(save.kills)} kills, ${(save.played / 3600).toFixed(1)} hours fought.`), dim('The game saves by itself in this browser. Copy your save to back it up or move it.'), box,
     row(btn('Show my save', () => { box.value = btoa(JSON.stringify(save)); box.select(); sfx('ui'); }), btn('Load pasted save', () => { try { const s = cleanSave(JSON.parse(atob(box.value.trim()))); if (accounts().some(a => a.id !== account && a.save?.code === s.code)) s.code = makeCode(FRIEND_LEN); save = s; selStage = Math.min(save.stage, TOTAL_STAGES - 1); act(true); } catch { box.value = ''; box.placeholder = 'That text is not a Scrapfire save. Nothing was changed.'; sfx('no'); } })),
@@ -6479,7 +6527,7 @@ const overlay = (...k) => $('#over').replaceChildren(el('div', cls('panel col po
 const leave = t => { $('#over').replaceChildren(); go(t); };
 function showPause() {
   const solo = run.role === 'solo';
-  overlay(el('h2', solo ? 'Paused' : 'Menu'), solo ? '' : dim('The fight goes on while this is open.'), btn('Resume', togglePause, cls('go big')), btn('Controls', showControls), btn(run.role === 'guest' ? 'Leave the game' : 'Give up this stage', () => { $('#over').replaceChildren(); giveUp(); }), dim('Giving up keeps the loot you picked up.'));
+  overlay(el('h2', solo ? 'Paused' : 'Menu'), solo ? '' : dim('The fight goes on while this is open.'), btn('Resume', togglePause, cls('go big')), btn('Controls', showControls), solo && save.tut < 5 && !run.scene.g ? btn('Skip the tutorial', () => { tutSet(TUT_END); togglePause(); }) : '', btn(run.role === 'guest' ? 'Leave the game' : 'Give up this stage', () => { $('#over').replaceChildren(); giveUp(); }), dim('Giving up keeps the loot you picked up.'));
   $('#over button').focus();
 }
 function showControls() { overlay(el('h2', 'Controls'), controlsList(), btn('Back', showPause, cls('go back'))); $('#over button').focus(); }
@@ -6503,7 +6551,7 @@ function showDuel(S, me, board) {
   drawMenu();
 }
 function showResults(g, res, pay, S, board, me, mast) {
-  const mode = S.mode, lv = S.lv, guest = Net.role === 'guest', st = stageInfo(g), next = g + 1; tab = 'lobby';
+  const mode = S.mode, lv = S.lv, guest = Net.role === 'guest', st = stageInfo(g), next = g + 1, toCamp = !guest && res.win && !mode && save.tut < 7 && save.stage === 1 && !Object.keys(save.equip).length; tab = 'lobby';
   if (pay.isNew) selStage = lv ? Math.min(g + 1, st.w * STAGES + 9) : Math.min(save.stage, TOTAL_STAGES - 1);
   const again = (n, rd = S.opt.rd) => { $('#over').replaceChildren(); selRoad = rd; launch(n, mode, { ...S.opt, rd }); };
   const stars = [1, 2, 4].filter(b => pay.stars & b).length;
@@ -6521,7 +6569,8 @@ function showResults(g, res, pay, S, board, me, mast) {
     pay.gun ? el('div', cls('pop'), foundGun(pay.gun)) : '',
     pay.parts.length ? el('div', cls('row wrap'), { style: 'gap:12px' }, ...pay.parts.map(k => el('div', cls('pop'), foundPart(k)))) : '',
     res.win || mode ? '' : el('p', 'Tune your gun or merge parts, or replay an earlier stage for more.'),
-    el('div', cls('row wrap'), { style: 'margin-top:4px' }, guest ? '' : mode === 'daily' ? btn('Copy score', () => { copyText(`Scrapfire daily ${dayName(pay.day)}: ${pay.score} points. Beat that!`); sfx('ui'); }) : !mode && res.win && next < TOTAL_STAGES && canPlay(save, next, lv) ? forkOf(next) >= 0 && FORKS[forkOf(next)][0] === next % STAGES ? row(...[0, 1].map(r => btn([ROAD_NAMES[Math.floor(next / STAGES)][r], el('br'), dim(r ? 'tougher, pays more' : 'the usual way')], () => again(next, r), cls(r ? '' : 'go')))) : btn('Next stage', () => again(next, roadHeld(save, next, lv) >= 0 ? roadHeld(save, next, lv) : S.opt.rd), cls('go')) : '', guest ? '' : btn('Play again', () => again(g)), mode === 'rush' || mode === 'daily' ? btn('Challenges', () => leave('trials')) : btn('Gunsmith', () => leave('workshop')), btn('Lobby', () => leave('lobby'))),
+    toCamp ? el('p', cls('hot'), 'You have parts for your gun. Put them on in the camp.') : '',
+    el('div', cls('row wrap'), { style: 'margin-top:4px' }, toCamp ? btn('To the camp', () => leave('lobby'), cls('go')) : '', guest ? '' : mode === 'daily' ? btn('Copy score', () => { copyText(`Scrapfire daily ${dayName(pay.day)}: ${pay.score} points. Beat that!`); sfx('ui'); }) : !mode && res.win && next < TOTAL_STAGES && canPlay(save, next, lv) ? forkOf(next) >= 0 && FORKS[forkOf(next)][0] === next % STAGES ? row(...[0, 1].map(r => btn([ROAD_NAMES[Math.floor(next / STAGES)][r], el('br'), dim(r ? 'tougher, pays more' : 'the usual way')], () => again(next, r), cls(r ? '' : 'go')))) : btn('Next stage', () => again(next, roadHeld(save, next, lv) >= 0 ? roadHeld(save, next, lv) : S.opt.rd), cls(toCamp ? '' : 'go')) : '', guest ? '' : btn('Play again', () => again(g)), mode === 'rush' || mode === 'daily' ? btn('Challenges', () => leave('trials')) : btn('Gunsmith', () => leave('workshop')), btn('Lobby', () => leave('lobby'))),
     guest ? dim('Your host picks the next stage.') : '');
   drawMenu(); $('#over button')?.focus();
   // Guns first seen today get their own moment before the numbers.
