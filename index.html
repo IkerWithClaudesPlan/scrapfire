@@ -27,6 +27,11 @@ button:hover:not(:disabled){filter:brightness(1.22)}
 button:active:not(:disabled){box-shadow:0 -1px var(--edge),0 1px var(--edge),-1px 0 var(--edge),1px 0 var(--edge),inset 0 2px #0000004d}
 button:disabled{color:#8d8198;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:1px solid #fff;outline-offset:1px}
+.pk{display:none}html.pad .pk{display:inline}html.pad .kk{display:none}html.pad #spot{bottom:38px}html:not(.pad) .padonly{display:none}
+#osk{position:absolute;inset:0;display:grid;place-items:end center;padding-bottom:10px;z-index:4}#osk:not(:empty){background:#0d0a12b8;pointer-events:auto}#osk:empty{display:none}
+#osk .panel{width:400px;padding:10px 12px;gap:7px}#osk .keys{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}#osk .keys button{font-size:20px;line-height:20px;padding:2px 0 5px}
+#osk output{display:block;min-height:26px;font-size:20px;line-height:24px;background:#120e18;padding:1px 8px 4px;white-space:pre}#osk output i{font-style:normal;color:#ffe15a}
+#tip{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:#120e18f2;color:#f4eee2;padding:3px 9px 5px;z-index:3;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}#tip:empty,html:not(.pad) #tip{display:none}
 html.pad .panel :focus,html.pad button:focus,html.pad input:focus{outline:2px solid #ffe15a;outline-offset:-1px}
 button.go{background:var(--hotdark);color:#fff}button.go:disabled{background:#4a3a3c;color:#a89a9a}
 button.big{flex:none;font-size:20px;line-height:20px;padding:6px 16px 9px}
@@ -168,6 +173,8 @@ html{touch-action:manipulation;-webkit-user-select:none;-webkit-touch-callout:no
   <div id="offer"></div>
   <div id="menu"></div>
   <div id="over"></div>
+  <div id="tip"></div>
+  <div id="osk"></div>
 </div>
 <div id="turn" onclick="goFull()">Turn your phone sideways to play<br>If nothing happens, tap here or switch off your rotation lock</div>
 <script>
@@ -3504,6 +3511,14 @@ function drawPet(p, t, left) {
 // Controller input. In a fight it drives the same keys and mouse as everyone else; in menus it moves the focus.
 // shortcut: only pads the browser maps to the standard layout (Xbox, PlayStation, Switch Pro) work, add button remapping if someone needs another one.
 
+// What is printed on the buttons, in the browser's order, for the three common makes.
+const PAD_NAMES = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu'], sony: ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options'], nin: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', 'Minus', 'Plus'] };
+let padMake = 'xbox', padFrom = 'lobby';
+const PB = i => PAD_NAMES[padMake][i];
+const makeOf = id => /054c|sony|dualsense|dualshock|playstation|^wireless controller/i.test(id) ? 'sony' : /057e|nintendo|pro controller|joy-?con/i.test(id) ? 'nin' : 'xbox';
+function setMake(id) {
+  padMake = makeOf(id); document.querySelectorAll('.pk[data-b]').forEach(e => { e.textContent = PB(e.dataset.b); });
+}
 // Y revives a teammate who lies next to you, and otherwise puts down a marker. D-pad down opens the quick words.
 const PAD_KEYS = { 3: 'KeyF', 0: 'Space', 6: 'Space', 1: 'KeyE', 4: 'KeyE', 2: 'KeyR', 5: 'fire', 7: 'fire' }, PAD_PICK = { 14: 0, 12: 1, 15: 2 };
 const pad = { mx: 0, my: 0, aim: 0 };
@@ -3533,19 +3548,20 @@ function pointAt(me, a) { const r = cv.getBoundingClientRect(); mouse.x = r.left
 function setPad(on) { padOn = on; document.documentElement.classList.toggle('pad', on); }
 function readPads() { try { return document.hasFocus() ? [...navigator.getGamepads()].filter(p => p?.mapping === 'standard') : []; } catch { return []; } }
 const padBusy = p => p.buttons.some(b => b.value > .3) || Math.hypot(p.axes[0], p.axes[1]) > .5 || Math.hypot(p.axes[2], p.axes[3]) > .5;
-const padRoot = () => $('#over').firstChild ? $('#over') : $('#menu');
-const padItems = () => [...padRoot().querySelectorAll('button:not(:disabled),input[type=range]')];
-function padFocus() { if (!padOn) return; const all = padItems().filter(b => !b.closest('nav')); (all.find(b => b.matches('.go')) ?? all[0])?.focus(); }
+const padRoot = () => $('#osk').firstChild ? $('#osk') : $('#over').firstChild ? $('#over') : $('#menu');
+const padItems = () => [...padRoot().querySelectorAll('button:not(:disabled),input')];
+function padFocus() { if (!padOn) return; const all = padItems().filter(b => !b.closest('nav')); ((tab === 'people' && !run && !$('#over').firstChild ? all.find(b => b.matches('.go') && b.textContent === 'Join') ?? $('#newfriend') : null) ?? all.find(b => b.matches('.go')) ?? all.find(b => b.id !== 'leave') ?? all[0])?.focus(); }
 
 function padPoll(dt) {
   const pads = readPads(), p = pads.find(padBusy) ?? pads[0];
+  if (p && padMake !== makeOf(p.id)) setMake(p.id);
   if (p && !padOn && padBusy(p)) { setPad(true); if (!run && !padItems().includes(document.activeElement)) padFocus(); }
   const now = p ? p.buttons.map(b => b.value > .3) : [], was = padWas; padWas = now;
   was.forEach((d, i) => { if (d && !now[i]) PAD_KEYS[i] === 'fire' ? mouse.down = false : keys.delete(PAD_KEYS[i]); });
   now.forEach((d, i) => { if (d && !was[i]) { unlockAudio(); run && !run.paused ? padFight(i) : padMenu(i); } });
   pad.mx = pad.my = 0; if (!p || !padOn) return;
   const [lx, ly] = stick(p.axes[0], p.axes[1]), [rx, ry] = stick(p.axes[2], p.axes[3]);
-  if (inLobby()) { pad.mx = lx || (now[15] - now[14]) || 0; pad.my = ly || (now[13] - now[12]) || 0; return; }
+  if (inLobby()) { if (sayAt) { pad.mx = lx; pad.my = ly; return; } pad.mx = lx || (now[15] - now[14]) || 0; pad.my = ly || (now[13] - now[12]) || 0; return; }
   if (run && !run.paused) {
     pad.mx = lx; pad.my = ly;
     if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !mouse.down) pad.aim = Math.atan2(ly, lx);
@@ -3555,7 +3571,8 @@ function padPoll(dt) {
   const flat = Math.abs(lx) > Math.abs(ly), dir = now[12] || (!flat && ly < -.5) ? 'up' : now[13] || (!flat && ly > .5) ? 'down' : now[14] || (flat && lx < -.5) ? 'left' : now[15] || (flat && lx > .5) ? 'right' : '', t = performance.now();
   if (dir && (dir !== padDir || t > padNext)) { padNext = t + (dir !== padDir ? 350 : 110); padMove((dir === 'right') - (dir === 'left'), (dir === 'down') - (dir === 'up')); }
   padDir = dir;
-  if (ry) { const s = document.activeElement.closest('.scroll') ?? padRoot().querySelector('.scroll'); if (s) s.scrollTop += ry * dt * 500; }
+  // Lists without buttons can only be read this way, so they go first. Those with buttons also follow the focus.
+  if (ry) { const long = [...padRoot().querySelectorAll('.scroll,.panel')].filter(s => s.scrollHeight > s.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(s).overflowY)), s = long.find(s => !s.querySelector('button:not(:disabled),input')) ?? long.find(s => s.contains(document.activeElement)) ?? long[0]; if (s) s.scrollTop += ry * dt * 500; }
 }
 function padFight(i) {
   if (i === 9) return togglePause();
@@ -3568,14 +3585,64 @@ function padFight(i) {
 function padMenu(i) {
   if (performance.now() < padHold) return;
   const over = $('#over').firstChild, at = document.activeElement;
+  if ($('#osk').firstChild) return oskPad(i, at);
+  if (inLobby()) {
+    if (sayAt && (i === 14 || i === 15)) { sayPick = (sayPick + (i === 15 ? 1 : EMOTES.length - 1)) % EMOTES.length; sfx('tick', 1, 2); return drawSay(); }
+    if (sayAt && (i === 0 || i === 8)) return emote(sayPick);
+    if (sayAt && i === 1) return openSay(false);
+    if (i === 8 && together()) return openSay(true);
+    if (i === 4) return go('online');
+    if (i === 5) return visit(SPOTS.find(s => s.gate));
+    if (i === 9) return go('settings');
+  }
+  // The same two buttons in the camp and at every stall. A second press goes back to where you were.
+  if (!run && !over && (i === 2 || (i === 3 && tab !== 'title'))) { const to = i === 2 ? 'people' : 'map'; if (tab === to) return go(padFrom === to ? 'lobby' : padFrom); if (tab !== 'people' && tab !== 'map') padFrom = tab; return go(to); }
   if (i === 0 && inLobby()) { const s = nearSpot(); if (s) visit(s); else tapped.add('Space'); }
   else if (i === 6 && inLobby()) tapped.add('Space');
-  else if ((i === 3 || i === 9) && inLobby()) go('map');
-  else if (i === 0) { if (padItems().includes(at)) { padLast = at.getBoundingClientRect(); at.click(); } else if (!padLast) padFocus(); }
-  else if (run) { if (i === 1 || i === 9) togglePause(); }
+  else if (i === 0) { if (padItems().includes(at)) { padLast = at.getBoundingClientRect(); at.matches('input:not([type=range])') ? openOsk(at) : at.click(); } else if (!padLast) padFocus(); }
+  else if (run) { const back = $('#over .back'); if (i === 1 && back) back.click(); else if (i === 1 || i === 9) togglePause(); }
   else if (i === 1) { if (over) padItems().at(-1)?.click(); else if (tab !== 'title' && tab !== 'lobby') go('lobby'); }
   else if ((i === 4 || i === 5) && !over && tab !== 'title') { const all = Object.keys(TABS); go(all[(all.indexOf(tab) + (i === 5 ? 1 : all.length - 1)) % all.length]); }
 }
+// ---------- letters with a controller ----------
+// A keyboard on the screen for the box it was opened from. The box is looked up again at the end, because the menu may have been redrawn.
+let osk = null;
+function openOsk(box) {
+  const code = box.id === 'join' || box.id === 'newfriend';
+  osk = { id: box.id, text: box.value, max: box.maxLength > 0 ? box.maxLength : 12, code, low: false, label: box.ariaLabel || (box.id === 'name' ? 'Your name' : box.placeholder) };
+  if (box.id === 'newfriend') osk.max = FRIEND_LEN, osk.text = osk.text.toUpperCase().replace(/[^A-Z]/g, '');
+  sfx('open', 1, .6); drawOsk(); $('#osk .keys button').focus();
+}
+const oskKeys = () => osk.code ? [...CODE_ABC] : [...(osk.low ? 'abcdefghijklmnopqrstuvwxyz' : 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') + '0123456789', '-', '_', '.', '!'];
+function drawOsk() {
+  const at = [...$('#osk').querySelectorAll('button')].indexOf(document.activeElement);
+  $('#osk').replaceChildren(el('div', cls('panel col' + ($('#osk').firstChild ? '' : ' pop')), { role: 'dialog', ariaLabel: osk.label }, row(el('h2', osk.label), el('span', cls('grow')), dim(osk.text.length + ' of ' + osk.max)), el('output', osk.text, el('i', '_')),
+    el('div', cls('keys'), ...oskKeys().map(c => btn(c, () => oskType(c)))),
+    el('div', cls('row'), btn([keyTag(2), 'Delete'], oskDelete), osk.code ? '' : btn([keyTag(3), 'Space'], () => oskType(' ')), osk.code ? '' : btn([keyTag(4), osk.low ? 'Capitals' : 'Small letters'], oskCase), el('span', cls('grow')), btn([keyTag(1), 'Cancel'], () => closeOsk(false)), btn([keyTag(9), 'Done'], () => closeOsk(true), cls('go')))));
+  if (at >= 0) [...$('#osk').querySelectorAll('button')][at]?.focus();
+}
+function oskType(c) {
+  if (osk.text.length >= osk.max) return sfx('no'); osk.text += c; sfx('tick', 1.3, 2);
+  // Names usually have one capital.
+  if (!osk.code && osk.text.length === 1 && /[A-Z]/.test(c)) osk.low = true;
+  drawOsk(); if (osk.text.length === osk.max) $('#osk .go').focus();
+}
+function oskDelete() { if (!osk.text) return sfx('no'); osk.text = osk.text.slice(0, -1); sfx('back', 1.3, .6); drawOsk(); }
+function oskCase() { osk.low = !osk.low; sfx('tick'); drawOsk(); }
+function closeOsk(ok) {
+  const { id, text } = osk, box = document.getElementById(id); osk = null; $('#osk').replaceChildren(); if (!box) return padFocus();
+  box.focus(); if (!ok) return sfx('back'); const was = box.value; box.value = text; box.dispatchEvent(new Event('input'));
+  if (id === 'name') { if (text !== was) box.dispatchEvent(new Event('change')); } else if (text.trim()) box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  if (padOn && !padItems().includes(document.activeElement)) (document.getElementById(id) ?? { focus: padFocus }).focus();
+}
+function oskPad(i, at) {
+  if (i === 0) { if (padItems().includes(at)) at.click(); else padFocus(); }
+  else if (i === 1) closeOsk(false); else if (i === 2) oskDelete(); else if (i === 9) closeOsk(true);
+  else if (!osk.code && i === 3) oskType(' '); else if (!osk.code && (i === 4 || i === 5)) oskCase();
+}
+// The notes that a mouse shows when it rests on a button.
+addEventListener('focusin', e => { $('#tip').textContent = padOn && !$('#osk').firstChild && e.target.closest('#menu') ? e.target.closest('[title]')?.title ?? '' : ''; });
+addEventListener('focusout', () => { $('#tip').textContent = ''; });
 function padMove(dx, dy) {
   const at = document.activeElement, here = padItems().includes(at), from = here ? at.getBoundingClientRect() : padLast; if (!from) return padFocus();
   if (here && at.type === 'range' && dx) { dx > 0 ? at.stepUp() : at.stepDown(); at.dispatchEvent(new Event('input')); at.dispatchEvent(new Event('change')); return; }
@@ -3730,7 +3797,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouse.down = mouse.alt = false; if (run && run.role === 'solo' && !run.paused) togglePause(); });
 addEventListener('gamepaddisconnected', () => { if (padOn && run?.role === 'solo' && !run.paused) togglePause(); });
-addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; if (touchOn && (e.movementX || e.movementY)) setTouch(false); if (padOn) { if (!e.movementX && !e.movementY) return; setPad(false); } mouseButtons(e, e.target === cv); mouse.x = e.clientX; mouse.y = e.clientY; });
+addEventListener('pointermove', e => { if (e.pointerType === 'touch' || document.readyState === 'loading') return; if (touchOn && (e.movementX || e.movementY)) setTouch(false); if (padOn) { if (!e.movementX && !e.movementY) return; setPad(false); } mouseButtons(e, e.target === cv); mouse.x = e.clientX; mouse.y = e.clientY; });
 addEventListener('pointerdown', e => { if (e.target !== cv || e.pointerType === 'touch') return; mouseButtons(e, true); mouse.x = e.clientX; mouse.y = e.clientY; });
 addEventListener('pointerup', e => { if (e.pointerType !== 'touch') mouseButtons(e, false); });
 // With one button already held, browsers report the others as a pointermove, so read `buttons` (all held) on every event.
@@ -3870,7 +3937,7 @@ function effects(S, evs, me) {
     case 'down': {
       burst(x, y, 30, ['#ff4d4d', '#ffffff'], 110, .7, 3); sfx('down'); const who = S.players.find(p => p.id === c), foe = S.players.find(p => p.id === by);
       if (S.pvp) { if (foe) killFeed(foe, who); if (by === me) { say('You beat ' + who.name, '', 1.4); sfx('star'); } if (c === me) run.foe = foe?.name; }
-      else if (S.players.length > 1 && c !== me) say((who?.name ?? 'Teammate') + ' is down', who?.revived ? 'Stay alive until they are back' : 'Stand by them and hold ' + (padOn ? 'Y' : touchOn ? 'Revive' : 'F') + ' to help them up', 2.2);
+      else if (S.players.length > 1 && c !== me) say((who?.name ?? 'Teammate') + ' is down', who?.revived ? 'Stay alive until they are back' : 'Stand by them and hold ' + (padOn ? PB(3) : touchOn ? 'Revive' : 'F') + ' to help them up', 2.2);
       break;
     }
     case 'up': fx.push({ k: 'ring', x, y, r: 30, t: .4, max: .4, col: '#5affd0' }, { k: 'floor', x, y: y + 6, r: 34, t: .5, max: .5, col: W }); burst(x, y, 18, ['#5affd0', W], 70, .6); sfx('heal'); break;
@@ -4117,7 +4184,7 @@ function drawDown(S, p) {
   const box = $('#down'), on = p.dead && S.state === 'play' && S.players.length > 1; document.body.classList.toggle('downed', on); if (box.hidden === !on && !on) return; box.hidden = !on; if (!on) { downKey = ''; return; }
   const n = Math.max(1, Math.ceil(p.reviveT)), at = watched(S, p), others = S.players.filter(q => !q.dead && !q.gone).length > 1, key = n + '|' + at.id + others + padOn + touchOn;
   if (key !== downKey) { const beat = !downKey.startsWith(n + '|'); downKey = key; if (beat && n <= 3) sfx('ui', 1 + (3 - n) * .25, 2); box.className = n <= 3 ? 'ready' : '';
-    box.replaceChildren(el('h2', S.pvp && run.foe ? run.foe + ' got you' : 'You are down'), el('h1', cls(beat ? 'beat' : ''), n), el('div', cls('bar'), el('i')), el('span', n <= 3 ? 'Get ready' : 'Back in ' + n + ' seconds'), S.pvp ? '' : dim('Watching ' + at.name + (others ? touchOn && !padOn ? '. Tap the right side to switch.' : padOn ? '. Press RT to switch.' : '. Click to switch.' : p.revived ? '. If they fall too, the stage is lost.' : '. They can help you up once per stage.'))); }
+    box.replaceChildren(el('h2', S.pvp && run.foe ? run.foe + ' got you' : 'You are down'), el('h1', cls(beat ? 'beat' : ''), n), el('div', cls('bar'), el('i')), el('span', n <= 3 ? 'Get ready' : 'Back in ' + n + ' seconds'), S.pvp ? '' : dim('Watching ' + at.name + (others ? touchOn && !padOn ? '. Tap the right side to switch.' : padOn ? '. Press ' + PB(7) + ' to switch.' : '. Click to switch.' : p.revived ? '. If they fall too, the stage is lost.' : '. They can help you up once per stage.'))); }
   box.querySelector('i').style.width = clamp(1 - p.reviveT / downTime(S), 0, 1) * 100 + '%';
 }
 let downKey = '';
@@ -4135,7 +4202,7 @@ function hud(S, dt) {
   if (banner && (banner.t -= dt) <= 0) { banner = null; $('#banner').className = ''; }
   const mid = st.kind === 'survive' ? Math.max(0, Math.ceil(S.timer)) + 's left' : S.mode === 'endless' ? 'Wave ' + Math.max(1, S.wave) : S.sides ? SIDES[0] + ' ' + S.sc[0] + ' : ' + S.sc[1] + ' ' + SIDES[1] + ', you are ' + SIDES[p.side] + (S.core ? S.time > CORE_TIME ? ', next point wins' : ', ' + clock(CORE_TIME - S.time) : '') : S.pvp ? 'First to ' + DUEL_WINS + ', you have ' + p.score : S.mode === 'rush' ? 'Boss ' + Math.max(1, S.wave) + '/' + st.waves + ', ' + Math.max(0, Math.ceil(S.timer)) + 's left' : st.kind === 'waves' ? 'Wave ' + Math.max(1, S.wave) + '/' + st.waves : '';
   const sky = S.weather && weatherK(S) ? weatherName(st.w, S.weather) : '';
-  const down = canRevive(), use = $('#use'); use.hidden = $('#tuse').hidden = !down || touchOn && !padOn && down === undefined; if (down && use.dataset.k !== down.name + padOn + touchOn) { use.dataset.k = down.name + padOn + touchOn; use.replaceChildren(el('b', touchOn && !padOn ? '' : 'Hold ' + (padOn ? 'Y' : 'F') + ' to help ' + down.name + ' up')); }
+  const down = canRevive(), use = $('#use'); use.hidden = $('#tuse').hidden = !down || touchOn && !padOn && down === undefined; if (down && use.dataset.k !== down.name + padOn + touchOn) { use.dataset.k = down.name + padOn + touchOn; use.replaceChildren(el('b', touchOn && !padOn ? '' : 'Hold ' + (padOn ? PB(3) : 'F') + ' to help ' + down.name + ' up')); }
   if (sayAt && performance.now() > sayAt) { sayAt = 0; drawSay(); }
   if (S.players.length > 1) { drawMates(S); drawDown(S, p); drawCount(S); }
   const lag = run.role === 'guest' && Net.silence() > 2 ? 'Waiting for the host' : '';
@@ -4144,7 +4211,7 @@ function hud(S, dt) {
   $('#hp i').style.width = p.hp / p.stats.hp * 100 + '%'; $('#hp').classList.toggle('low', !p.dead && p.hp < p.stats.hp * .3); $('#hp b').textContent = Math.ceil(p.hp) + ' / ' + p.stats.hp;
   if (!$('#face').firstChild) hudIcons(p);
   $('#ammo b').textContent = p.reloadT > 0 ? 'Reloading' : p.ammo; $('#ammo span').textContent = p.reloadT > 0 ? '' : '/ ' + p.stats.mag; $('#ammo').className = p.reloadT <= 0 && p.ammo <= p.stats.mag * .2 ? 'low' : '';
-  for (const [id, left, all, key] of [['#dash', p.dashCd, p.stats.dash, padOn ? 'A' : 'Space'], ['#gad', p.gadT, p.gad.cd * p.stats.gad, padOn ? 'LB' : 'E']]) { const d = $(id); d.className = 'slot' + (left <= 0 ? ' ready' : ''); d.style.setProperty('--cd', clamp(left / all, 0, 1) * 100 + '%'); d.lastChild.textContent = left > 0 ? left.toFixed(left < 1 ? 1 : 0) : key; }
+  for (const [id, left, all, key] of [['#dash', p.dashCd, p.stats.dash, padOn ? PB(0) : 'Space'], ['#gad', p.gadT, p.gad.cd * p.stats.gad, padOn ? PB(4) : 'E']]) { const d = $(id); d.className = 'slot' + (left <= 0 ? ' ready' : ''); d.style.setProperty('--cd', clamp(left / all, 0, 1) * 100 + '%'); d.lastChild.textContent = left > 0 ? left.toFixed(left < 1 ? 1 : 0) : key; }
   $('#tgad').textContent = GADGETS[p.loadout.gadget].name + (p.gadT > 0 ? ' ' + Math.ceil(p.gadT) : ''); $('#tgad').className = p.gadT <= 0 ? 'go' : ''; $('#tdash').className = p.dashCd <= 0 ? 'go' : '';
   drawOffer(p);
   $('#mid').textContent = lag || [mid, sky].filter(Boolean).join(', '); $('#loot').textContent = S.pvp ? '' : fmtNum(run.seen) + ' scrap' + (S.loot.parts ? '   ' + S.loot.parts + (S.loot.parts > 1 ? ' parts' : ' part') : '');
@@ -4491,11 +4558,11 @@ function lobbyTab() {
   const face = mk(18, 16); face.getContext('2d').drawImage(playerSprite(save.look), -1, -5);
   const g = Math.min(save.stage, TOTAL_STAGES - 1), st = stageInfo(g);
   return [el('div', { id: 'card' }, el('div', cls('face'), pic(face, 2)), el('div', cls('col'), { style: 'gap:2px' }, row(el('span', save.name), el('span', cls('hot'), 'Rank ' + save.rank)), el('div', cls('xp'), { title: save.xp + ' of ' + rankNeed(save.rank) + ' XP' }, el('i', { style: `width:${save.xp / rankNeed(save.rank) * 100}%` })), dim(save.stage >= TOTAL_STAGES ? 'Campaign complete' : 'Next: ' + st.world.name + ' ' + (st.s + 1)))),
-    el('div', { id: 'wallet' }, ...wallet(true)), el('div', { id: 'quick' }, btn([el('b', cls('key'), padOn ? 'Y' : 'M'), 'Map'], () => go('map')), btn('Travel', () => visit(SPOTS.find(s => s.gate))), btn('Friends', () => go('people'))), el('div', { id: 'spot', hidden: true })];
+    el('div', { id: 'wallet' }, ...wallet(true)), el('div', { id: 'quick' }, btn([keyTag(3, 'M'), 'Map'], () => go('map')), btn([keyTag(5), 'Travel'], () => visit(SPOTS.find(s => s.gate))), btn([keyTag(2), 'Friends'], () => go('people')), btn([keyTag(4), 'Play together'], () => go('online'), cls('padonly')), btn([keyTag(9), 'Settings'], () => go('settings'), cls('padonly'))), el('div', { id: 'spot', hidden: true })];
 }
 function showSpot(s) {
   const box = $('#spot'); if (!box) return; box.hidden = !s; if (!s) return;
-  box.replaceChildren(el('button', { className: 'go', style: '--accent:' + spotCol(s), onclick: () => visit(s) }, el('h2', s.name), el('span', s.say), el('span', touchOn && !padOn ? cls('dim') : cls('dim'), touchOn && !padOn ? 'Tap to open' : 'Press ' + (padOn ? 'A' : 'E'))));
+  box.replaceChildren(el('button', { className: 'go', style: '--accent:' + spotCol(s), onclick: () => visit(s) }, el('h2', s.name), el('span', s.say), el('span', touchOn && !padOn ? cls('dim') : cls('dim'), touchOn && !padOn ? 'Tap to open' : 'Press ' + (padOn ? PB(0) : 'E'))));
 }
 const frontPal = () => WORLDS[Math.min(WORLDS.length - 1, Math.floor(save.stage / STAGES))].pal;
 const spotCol = s => s.col ?? (s.gate ? frontPal().glow : '#a5774a');
@@ -4631,7 +4698,7 @@ function el(tag, ...kids) {
   for (const k of kids.flat()) if (k && typeof k === 'object' && !(k instanceof Node)) for (const [a, v] of Object.entries(k)) { if (a in e && a !== 'style') e[a] = v; else e.setAttribute(a, v); } else if (k || k === 0) e.append(k);
   return e;
 }
-const cls = c => ({ className: c }), row = (...k) => el('div', cls('row'), ...k), col = (...k) => el('div', cls('col'), ...k), dim = s => el('span', cls('dim'), s);
+const cls = c => ({ className: c }), keyTag = (i, k) => { const p = el('span', cls('pk'), PB(i)); p.dataset.b = i; return el('b', cls('key' + (k ? '' : ' padonly')), p, k ? el('span', cls('kk'), k) : ''); }, row = (...k) => el('div', cls('row'), ...k), col = (...k) => el('div', cls('col'), ...k), dim = s => el('span', cls('dim'), s);
 function pic(src, z = 1) { const c = mk(src.width, src.height); c.getContext('2d').drawImage(src, 0, 0); c.style.width = src.width * z + 'px'; c.style.height = src.height * z + 'px'; c.style.flex = 'none'; return c; }
 const COIN = { scrap: ['.aaaa.', 'aabbaa', 'ab..ba', 'ab..ba', 'aabbaa', '.aaaa.'], credits: ['.aaaa.', 'aaccaa', 'acbbaa', 'aabbca', 'aaccaa', '.aaaa.'], cores: ['..aa..', '.acca.', 'accaaa', 'aaaabb', '.aabb.', '..bb..'], ribbons: ['aa..aa', 'acaaca', '.abba.', '.acca.', 'aa..aa', 'a....a'] };
 const coinArt = c => iconCache['coin_' + c] ??= outlined(gridCanvas(COIN[c], tones(CURRENCIES[c].col))), coin = (c, z = 1) => pic(coinArt(c), z);
@@ -4658,6 +4725,7 @@ function menuKey(e) {
   if (inLobby() && e.code === 'KeyM') { go('map'); return true; }
   // Enter on a focused button presses that button instead.
   if (inLobby() && (e.code === 'KeyE' || (e.code === 'Enter' && e.target.tagName !== 'BUTTON'))) { const s = nearSpot(); if (s) { e.preventDefault(); visit(s); return true; } }
+  if (osk) { if (e.code === 'Escape') closeOsk(false); return true; }
   if (e.code === 'Escape' && crate) { $('#cratebtn button:last-child')?.click(); return true; }
   if ((e.code === 'Escape' || (e.code === 'KeyM' && tab === 'map')) && !$('#over').firstChild && tab !== 'title' && tab !== 'lobby') { go('lobby'); return true; }
 }
@@ -4673,12 +4741,12 @@ const wallet = names => Object.entries(CURRENCIES).map(([k, c]) => {
 // The front of the stall you are standing at: its awning, whoever runs it, your money and the way out.
 function stallHead() {
   const s = SPOTS.find(s => s.tab === tab), face = mk(18, 16); if (s?.look) face.getContext('2d').drawImage(playerSprite(s.look), -1, -5);
-  return [el('div', { id: 'awning' }), el('header', { id: 'top' }, s?.look ? el('div', cls('face'), pic(face, 2)) : '', el('div', cls('col grow'), { style: 'gap:0' }, el('h2', s?.name ?? (tab === 'people' ? 'Accounts and friends' : 'Camp map')), dim(s?.say ?? (tab === 'people' ? 'Everything here is kept on this device.' : 'Pick a place to go straight there.'))), ...wallet(), btn([el('b', cls('key'), padOn ? 'B' : 'Esc'), 'Lobby'], () => go('lobby'), { id: 'leave' }))];
+  return [el('div', { id: 'awning' }), el('header', { id: 'top' }, s?.look ? el('div', cls('face'), pic(face, 2)) : '', el('div', cls('col grow'), { style: 'gap:0' }, el('h2', s?.name ?? (tab === 'people' ? 'Accounts and friends' : 'Camp map')), dim(s?.say ?? (tab === 'people' ? 'Everything here is kept on this device.' : 'Pick a place to go straight there.'))), ...wallet(), btn([keyTag(1, 'Esc'), 'Lobby'], () => go('lobby'), { id: 'leave' }))];
 }
 function drawMenu() {
   if (run) return;
   drawnAt = performance.now();
-  const root = $('#menu'), at = document.activeElement, was = root.contains(at) && at.tagName === 'BUTTON' && at.getBoundingClientRect(), scrolls = [...root.querySelectorAll('.scroll')].map(s => s.scrollTop);
+  const root = $('#menu'), at = document.activeElement, was = root.contains(at) && at.tagName === 'BUTTON' && at.getBoundingClientRect(), box = padOn && root.contains(at) && at.tagName === 'INPUT' && at.id, scrolls = [...root.querySelectorAll('.scroll')].map(s => s.scrollTop);
   if (tab === 'title') root.replaceChildren(titleScreen());
   else {
     const s = SPOTS.find(s => s.tab === tab); root.style.setProperty('--accent', s ? spotCol(s) : '#a5774a');
@@ -4687,7 +4755,9 @@ function drawMenu() {
   root.querySelectorAll('.scroll').forEach((s, i) => { s.scrollTop = scrolls[i] || 0; });
   // Keep the focus on the same spot. By position, because a merge changes how many buttons come before it.
   shownTab = tab;
+  if (box) document.getElementById(box)?.focus({ preventScroll: true });
   if (was && tab !== 'lobby') { const far = b => { const r = b.getBoundingClientRect(); return Math.hypot(r.left - was.left, r.top - was.top); }; [...root.querySelectorAll('button')].map(b => [far(b), b]).sort((a, b) => a[0] - b[0])[0]?.[1].focus({ preventScroll: true }); }
+  if (padOn && tab === 'online' && !osk && !$('#over').firstChild && !root.contains(document.activeElement)) padFocus();
 }
 function titleScreen() {
   const fresh = !save.runs;
@@ -5004,7 +5074,7 @@ function shareRoom() {
   (navigator.clipboard?.writeText(link || Net.code) ?? Promise.reject()).then(copied, () => { const t = el('textarea', { value: link || Net.code }); document.body.append(t); t.select(); document.execCommand('copy') ? copied() : 0; t.remove(); });
 }
 let typed = '';
-const nameInput = () => el('input', { value: save.name, maxLength: 12, id: 'name', onchange: e => { save.name = cleanName(e.target.value); act(true, 'ui'); } });
+const nameInput = () => el('input', { value: save.name, maxLength: 12, id: 'name', autocomplete: 'off', onchange: e => { save.name = cleanName(e.target.value); act(true, 'ui'); } });
 const quit = label => btn(label, () => { Net.close(); Net.last = ''; Net.lastFriend = null; Net.note = ''; sfx('ui'); drawMenu(); });
 function onlineTab() {
   const top = row(el('label', { htmlFor: 'name' }, 'Your name'), nameInput(), Net.note ? el('span', cls('hot'), { role: 'status' }, Net.note) : '');
@@ -5051,11 +5121,12 @@ function peopleTab() {
 }
 
 // ---------- settings ----------
+const controlsList = () => touchOn && !padOn ? el('div', cls('stats'), { style: 'grid-template-columns:auto 1fr' }, dim('Move'), el('span', 'Left thumb, anywhere on the left'), dim('Aim and fire'), el('span', 'Right thumb, slide to aim'), dim('Quick shot'), el('span', 'Tap on the right to shoot the nearest enemy'), dim('The rest'), el('span', 'Buttons on the right edge')) : el('div', cls('stats'), { style: 'grid-template-columns:auto 1fr' }, dim('Move'), el('span', cls('kk'), 'WASD or arrow keys'), el('span', cls('pk'), 'Left stick'), dim('Aim'), el('span', cls('kk'), 'Mouse'), el('span', cls('pk'), 'Right stick'), dim('Fire'), el('span', cls('kk'), 'Left button'), el('span', cls('pk'), PB(7) + ' or ' + PB(5)), dim('Dash'), el('span', cls('kk'), 'Space, Shift or right button'), el('span', cls('pk'), PB(0) + ' or ' + PB(6)), dim('Gadget'), el('span', cls('kk'), 'E or Q'), el('span', cls('pk'), PB(4) + ' or ' + PB(1)), dim('Reload'), el('span', cls('kk'), 'R'), el('span', cls('pk'), PB(2)), dim('Help a teammate up'), el('span', cls('kk'), 'Hold F'), el('span', cls('pk'), 'Hold ' + PB(3)), dim('Marker, quick words'), el('span', cls('kk'), 'G or middle button, C'), el('span', cls('pk'), PB(3) + ', D-pad down'), dim('Pause'), el('span', cls('kk'), 'Esc'), el('span', cls('pk'), PB(9)), dim('Upgrades'), el('span', cls('kk'), '1, 2, 3'), el('span', cls('pk'), 'D-pad'), dim('Camp map'), el('span', cls('kk'), 'M'), el('span', cls('pk'), PB(3)), dim('Friends'), el('span', cls('kk'), 'Button in the camp'), el('span', cls('pk'), PB(2) + ', in the camp or at a stall'), dim('Play together'), el('span', cls('kk'), 'Radio in the camp'), el('span', cls('pk'), PB(4) + ' in the camp'), dim('Travel'), el('span', cls('kk'), 'Button in the camp'), el('span', cls('pk'), PB(5) + ' in the camp'), dim('Menus'), el('span', cls('kk'), 'Mouse'), el('span', cls('pk'), 'D-pad or left stick, ' + PB(0) + ' to pick, ' + PB(1) + ' to go back'), dim('Next stall, read on'), el('span', cls('kk'), 'Map, wheel'), el('span', cls('pk'), PB(4) + ' and ' + PB(5) + ', right stick'));
 function settingsTab() {
   const name = nameInput(), box = el('textarea', { id: 'savebox', spellcheck: false, placeholder: 'Save text appears here. Paste one to load it.' });
-  return [el('div', cls('panel col grow'), el('h2', 'Settings'), row(el('label', { htmlFor: 'name' }, 'Name'), name), row(el('label', { htmlFor: 'vol' }, 'Sound'), el('input', { id: 'vol', type: 'range', min: 0, max: 1, step: .05, value: save.vol, oninput: e => { save.vol = Number(e.target.value); if (master) master.gain.value = save.vol; store(); }, onchange: () => sfx('get') })), row(el('label', { htmlFor: 'music' }, 'Music'), el('input', { id: 'music', type: 'range', min: 0, max: 1, step: .05, value: save.music, oninput: e => { save.music = Number(e.target.value); if (musicGain) musicGain.gain.value = save.music * .5; store(); } })),
+  return [el('div', cls('panel col grow scroll'), el('h2', 'Settings'), row(el('label', { htmlFor: 'name' }, 'Name'), name), row(el('label', { htmlFor: 'vol' }, 'Sound'), el('input', { id: 'vol', type: 'range', min: 0, max: 1, step: .05, value: save.vol, oninput: e => { save.vol = Number(e.target.value); if (master) master.gain.value = save.vol; store(); }, onchange: () => sfx('get') })), row(el('label', { htmlFor: 'music' }, 'Music'), el('input', { id: 'music', type: 'range', min: 0, max: 1, step: .05, value: save.music, oninput: e => { save.music = Number(e.target.value); if (musicGain) musicGain.gain.value = save.music * .5; store(); } })),
     row(btn('Screen shake: ' + (save.shake ? 'on' : 'off'), () => { save.shake = !save.shake; act(true, 'ui'); }), btn('Full screen', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}))),
-    el('h2', { style: 'margin-top:8px' }, 'Controls'), touchOn ? el('div', cls('stats'), { style: 'grid-template-columns:auto 1fr' }, dim('Move'), el('span', 'Left thumb, anywhere on the left'), dim('Aim and fire'), el('span', 'Right thumb, slide to aim'), dim('Quick shot'), el('span', 'Tap on the right to shoot the nearest enemy'), dim('The rest'), el('span', 'Buttons on the right edge')) : el('div', cls('stats'), { style: 'grid-template-columns:auto auto 1fr' }, dim('Move'), el('span', 'WASD or arrow keys'), el('span', 'Left stick'), dim('Aim'), el('span', 'Mouse'), el('span', 'Right stick'), dim('Fire'), el('span', 'Left button'), el('span', 'RT or RB'), dim('Dash'), el('span', 'Space, Shift or right button'), el('span', 'A or LT'), dim('Gadget'), el('span', 'E or Q'), el('span', 'LB or B'), dim('Reload'), el('span', 'R'), el('span', 'X'), dim('Help a teammate up'), el('span', 'Hold F'), el('span', 'Hold Y'), dim('Marker, quick words'), el('span', 'G or middle button, C'), el('span', 'Y, D-pad down'), dim('Pause'), el('span', 'Esc'), el('span', 'Start'), dim('Upgrades'), el('span', '1, 2, 3'), el('span', 'D-pad'), dim('Camp map'), el('span', 'M'), el('span', 'Y or Start'), dim('Menus'), el('span', 'Mouse'), el('span', 'D-pad, A, B, LB, RB'))),
+    el('h2', { style: 'margin-top:8px' }, 'Controls'), controlsList()),
   el('div', cls('panel col grow'), el('h2', 'Save'), el('p', `${save.runs} runs, ${fmtNum(save.kills)} kills, ${(save.played / 3600).toFixed(1)} hours fought.`), dim('The game saves by itself in this browser. Copy your save to back it up or move it.'), box,
     row(btn('Show my save', () => { box.value = btoa(JSON.stringify(save)); box.select(); sfx('ui'); }), btn('Load pasted save', () => { try { const s = cleanSave(JSON.parse(atob(box.value.trim()))); if (accounts().some(a => a.id !== account && a.save?.code === s.code)) s.code = makeCode(FRIEND_LEN); save = s; selStage = Math.min(save.stage, TOTAL_STAGES - 1); act(true); } catch { box.value = ''; box.placeholder = 'That text is not a Scrapfire save. Nothing was changed.'; sfx('no'); } })),
     btn(wipe ? 'Really erase everything? This cannot be undone.' : 'Start over', () => { if (wipe && performance.now() - wipe < 800) return; if (wipe) { save = { ...newSave(), name: save.name, code: save.code, friends: save.friends }; selStage = 0; selPart = null; } wipe = wipe ? 0 : performance.now(); act(true, 'ui'); }, cls(wipe ? 'go' : '')))];
@@ -5066,9 +5137,10 @@ const overlay = (...k) => $('#over').replaceChildren(el('div', cls('panel col po
 const leave = t => { $('#over').replaceChildren(); go(t); };
 function showPause() {
   const solo = run.role === 'solo';
-  overlay(el('h2', solo ? 'Paused' : 'Menu'), solo ? '' : dim('The fight goes on while this is open.'), btn('Resume', togglePause, cls('go big')), btn(run.role === 'guest' ? 'Leave the game' : 'Give up this stage', () => { $('#over').replaceChildren(); giveUp(); }), dim('Giving up keeps the loot you picked up.'));
+  overlay(el('h2', solo ? 'Paused' : 'Menu'), solo ? '' : dim('The fight goes on while this is open.'), btn('Resume', togglePause, cls('go big')), btn('Controls', showControls), btn(run.role === 'guest' ? 'Leave the game' : 'Give up this stage', () => { $('#over').replaceChildren(); giveUp(); }), dim('Giving up keeps the loot you picked up.'));
   $('#over button').focus();
 }
+function showControls() { overlay(el('h2', 'Controls'), controlsList(), btn('Back', showPause, cls('go back'))); $('#over button').focus(); }
 // Who did what. The best number in each column stands out.
 function scoreboard(board, me) {
   if (!board || board.length < 2) return '';
