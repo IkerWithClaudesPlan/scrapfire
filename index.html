@@ -579,6 +579,82 @@ const TWISTS = {
 };
 const twistOf = (w, s) => { const i = [1, 3, 6, 8].indexOf(s); return i < 0 || w + s < 2 ? '' : Object.keys(TWISTS)[(w * 4 + i - 1) % 5]; };
 
+// ---------- the monster book ----------
+// One page per world: its enemies and its boss. A finished page pays once.
+const NOTES = {
+  rat: ['Scrap rat', 'Runs straight at you. Rarely alone.'],
+  drone: ['Scout drone', 'Keeps its distance and fires single shots.'],
+  boar: ['Iron boar', 'Lines up, then charges. Step aside at the last moment.'],
+  beetle: ['Mire beetle', 'Fast and fragile. Hives keep making more.'],
+  spitter: ['Spitter', 'Spits three at a time in a fan.'],
+  spore: ['Spore', 'Bursts next to you. Shoot it before it gets there.'],
+  hive: ['Hive', 'Hardly moves, but never stops hatching beetles.'],
+  wolf: ['Frost wolf', 'Circles, then leaps. Quick on ice.'],
+  archer: ['Pale archer', 'Takes aim with a thin line. Break its sight.'],
+  golem: ['Ice golem', 'Its shield stops shots from the front. Get behind it.'],
+  wisp: ['Wisp', 'Drifts over walls and bursts in every direction.'],
+  imp: ['Cinder imp', 'One of the fastest things in the foundry.'],
+  cannon: ['Slag cannon', 'Slow, with a ring of thirteen shots.'],
+  slagger: ['Slagger', 'Explodes and leaves the floor burning.'],
+  smith: ['Smith', 'A heavy shield and a heavier hammer.'],
+  glitch: ['Glitch', 'Here, then there. Fires as soon as it lands.'],
+  tracer: ['Tracer', 'Flies, aims and hits hard from far away.'],
+  bot: ['Patrol bot', 'Fires four quick shots in a row.'],
+  fab: ['Fabricator', 'Prints imps until you switch it off.'],
+  shade: ['Shade', 'Jumps close and fires a wide fan.'],
+  eye: ['Null eye', 'Watches, then fires fifteen shots at once.'],
+  knight: ['Null knight', 'The toughest shield in the dark.'],
+  rift: ['Rift', 'A tear that imps climb out of.'],
+  crab: ['Salt crab', 'Walks shield first. Its back is soft.'],
+  jelly: ['Lantern jelly', 'Floats in and bursts into eleven shots.'],
+  urchin: ['Urchin', 'Lobs shells at where you stand. Keep moving.'],
+  angler: ['Angler', 'The light is the lure. The shot is the hook.'],
+  scarab: ['Glass scarab', 'Faster than you. Use your dash.'],
+  viper: ['Dune viper', 'Two quick bites of three shots each.'],
+  sandling: ['Sandling', 'Breaks into scarabs when it falls.'],
+  djinn: ['Djinn', 'Blinks over walls with seven shots ready.'],
+  cherub: ['Brass cherub', 'Flies over cover and dives.'],
+  censer: ['Censer', 'Swings three burning shells at a time.'],
+  seraph: ['Seraph', 'Shielded, quick and very angry.'],
+  choir: ['Choir', 'Sings, and scarabs answer.'],
+  crusher: ['Crusher-9', 'It was built to press cars. Then the cars ran out.'],
+  brood: ['Broodmother', 'Every beetle in the swamp calls her home.'],
+  hoar: ['Hoarfrost', 'The winter that never left, with antlers.'],
+  kiln: ['Kilnlord', 'Still on shift. Still meeting its quota.'],
+  seer: ['The Overseer', 'It saw you before you came in.'],
+  null: ['The First Gun', 'All others are copies of it.'],
+  fathom: ['Old Fathom', 'The harbour master. The harbour is his now.'],
+  queen: ['The Glass Queen', 'Her palace was a desert until she got angry.'],
+  maker: ['The Maker', 'It made everything in this book.'],
+};
+const pageOf = w => [...WORLDS[w].roster, WORLDS[w].boss];
+const bookNeed = k => ENEMIES[k].ai === 'boss' ? 3 : ENEMIES[k].cost >= 3 ? 30 : 60;
+const knows = (save, k) => (save.book[k] || 0) >= bookNeed(k), pageCount = (save, w) => pageOf(w).filter(k => knows(save, k)).length;
+const pageReward = w => ({ cores: 5 + w, ribbons: 8 + 2 * w }), pageReady = (save, w) => !save.pages.includes(w) && pageCount(save, w) === pageOf(w).length;
+function claimPage(save, w) { if (!pageReady(save, w)) return false; save.pages.push(w); for (const [k, n] of Object.entries(pageReward(w))) save.cur[k] += n; return true; }
+// Writes down what a run defeated. Returns the entries it finished.
+function writeBook(save, slain) { const was = Object.keys(slain).filter(k => !knows(save, k)); for (const k in slain) save.book[k] = (save.book[k] || 0) + slain[k]; return was.filter(k => knows(save, k)); }
+
+// ---------- weather ----------
+// It rolls into some stages from the fourth on, never into boss fights or challenges. It comes in spells, always with a warning.
+// Everyone in a room works it out from the stage's seed and clock, so nothing has to be sent.
+const WEATHER = {
+  storm: { text: 'It pushes you around and bends bullets', wind: 34 },
+  acid:  { text: 'Stay out of the pools. They burn enemies too' },
+  dark:  { text: 'You see less, and so do they' },
+};
+const WEATHER_ODDS = .35, SPELL = { first: 10, every: 30, lasts: 14, warn: 3 };
+// What can hit each world, and what the storm is called there: [name, colour]
+const SKIES = [['storm', 'dark'], ['acid'], ['storm'], ['acid', 'storm'], ['dark', 'acid'], ['dark', 'storm'], ['storm', 'acid'], ['storm'], ['storm', 'dark']];
+const STORMS = [['Dust storm', '#c9a27a'], ['Gale', '#a8c08a'], ['Blizzard', '#ffffff'], ['Ash storm', '#9a8a90'], ['Static storm', '#4ff0ff'], ['Void wind', '#a98aff'], ['Squall', '#9fe0e8'], ['Sandstorm', '#f0cf8a'], ['Feather storm', '#fff6e0']];
+const weatherName = (w, k) => k === 'storm' ? STORMS[w][0] : k === 'acid' ? 'Acid rain' : 'Blackout';
+function weatherOf(g, seed, mode, st) {
+  if ((mode && mode !== 'endless') || g < 3 || st.kind === 'boss' || st.twist === 'dark') return '';
+  const r = seeded(seed ^ 0x3ea71b); r(); return r() < WEATHER_ODDS ? SKIES[st.w][Math.floor(r() * SKIES[st.w].length)] : '';
+}
+// 0 when the sky is clear, 1 in the middle of a spell.
+function weatherK(S) { if (!S.weather || S.time < SPELL.first) return 0; const u = (S.time - SPELL.first) % SPELL.every; return Math.max(0, Math.min(1, u, SPELL.lasts - u)); }
+
 // How hard a stage is played. Hard opens per world once its boss is beaten, Apocalypse once the world is cleared on Hard.
 const LEVELS = [
   { name: 'Normal', col: '#8affc8', hp: 1, dmg: 1, elite: 0, spd: 1, pay: 1, guns: [0, 0, 70, 24, 5, 1] },
@@ -599,7 +675,9 @@ const canPlay = (save, g, lv) => { const w = Math.floor(g / STAGES); return leve
 const hasTwist = (st, k) => st.twist === k || st.twist2 === k;
 
 // ---------- boss rush and the daily challenge ----------
-const RUSH_START = 45, RUSH_MORE = 28, RUSH_SKINS = { 3: 'paint:trophy', 9: 'paint:apex' };
+// Small enemies per pack and seconds between packs. From the first boss to the ninth the packs grow.
+const RUSH_PACK = [2, 3], RUSH_PACK_T = 9;
+const RUSH_START = 45, RUSH_MORE = 32, RUSH_SKINS = { 3: 'paint:trophy', 9: 'paint:apex' };
 const rushMax = save => Math.min(WORLDS.length, Math.floor(save.stage / STAGES));
 // Everyone gets the same stage, the same twists, the same gun and the same strength on the same day (UTC).
 const today = () => Math.floor(Date.now() / 864e5), dayName = d => new Date(d * 864e5).toISOString().slice(0, 10);
@@ -690,7 +768,7 @@ function befriend(save, code, name, look) {
 }
 function newSave() {
   return { v: 1, name: 'Gunner', cur: { scrap: 60, credits: 0, cores: 0, ribbons: 3 }, xp: 0, rank: 1, stage: 0, stars: {}, inv: { 'comp|1': 1, 'dot|1': 2 },
-    gun: 'pistol', guns: ['pistol'], equip: {}, tune: 0, tal: {}, look: { ...DEFAULT_LOOK }, owned: [], gadget: 'frag', gadgets: ['frag'], tree: {}, gunR: {}, care: 0, sold: [], merges: 0, claimed: [], best: WORLDS.map(() => 0), lvls: [WORLDS.map(() => 0), WORLDS.map(() => 0)], mast: {}, paints: {}, rush: {}, vaults: 0, code: makeCode(FRIEND_LEN), friends: [], daily: { day: 0, best: 0, tries: 0, paid: 0 }, vol: .5, music: .5, shake: true, played: 0, runs: 0, kills: 0 };
+    gun: 'pistol', guns: ['pistol'], equip: {}, tune: 0, tal: {}, look: { ...DEFAULT_LOOK }, owned: [], gadget: 'frag', gadgets: ['frag'], tree: {}, gunR: {}, care: 0, sold: [], merges: 0, claimed: [], best: WORLDS.map(() => 0), lvls: [WORLDS.map(() => 0), WORLDS.map(() => 0)], mast: {}, paints: {}, rush: {}, vaults: 0, book: {}, pages: [], code: makeCode(FRIEND_LEN), friends: [], daily: { day: 0, best: 0, tries: 0, paid: 0 }, vol: .5, music: .5, shake: true, played: 0, runs: 0, kills: 0 };
 }
 const cleanInt = (v, lo, hi, d) => Number.isFinite(v) ? clamp(Math.floor(v), lo, hi) : d;
 const cleanName = n => String(n ?? '').replace(/[^ -~]/g, '').trim().slice(0, 12) || 'Gunner';
@@ -726,6 +804,10 @@ function cleanSave(o) {
   s.best = WORLDS.map((_, i) => cleanInt(o.best?.[i], 0, 9999, 0));
   s.lvls = [0, 1].map(l => WORLDS.map((_, i) => s.stage >= (i + 1) * STAGES ? cleanInt(o.lvls?.[l]?.[i], 0, STAGES, 0) : 0));
   s.vaults = cleanInt(o.vaults, 0, 1e9, 0);
+  s.book = {}; for (const k of Object.keys(ENEMIES)) { const n = cleanInt(o.book?.[k], 0, 1e9, 0); if (n) s.book[k] = n; }
+  // Saves from before the book: you have met everything in the worlds you beat.
+  if (!o.book) for (let w = 0; w < Math.floor(s.stage / STAGES); w++) for (const k of pageOf(w)) s.book[k] = 1;
+  s.pages = [...new Set(Array.isArray(o.pages) ? o.pages : [])].filter(w => Number.isInteger(w) && w >= 0 && w < WORLDS.length);
   s.mast = {}; s.paints = {}; for (const id of Object.keys(GUNS)) { const n = cleanInt(o.mast?.[id], 0, 1e9, 0); if (n) s.mast[id] = n; if (typeof o.paints?.[id] === 'string' && Object.hasOwn(LOOKS.paint.items, o.paints[id])) s.paints[id] = o.paints[id]; }
   s.rush = {}; for (let n = 1; n <= WORLDS.length; n++) if (Number.isFinite(o.rush?.[n]) && o.rush[n] > 0) s.rush[n] = o.rush[n];
   s.daily = Object.fromEntries(['day', 'best', 'tries', 'paid'].map(k => [k, cleanInt(o.daily?.[k], 0, 1e9, 0)]));
@@ -926,8 +1008,8 @@ function payoutEndless(save, g, res, rnd) {
 // Boss rush pays per boss. Beating three and all nine gives a paint that is not for sale.
 function payoutRush(save, g, res, rnd, opt) {
   const at = standing(save, g, 'rush'), n = opt.n, done = res.win ? n : Math.max(0, res.wave - 1), first = res.win && !save.rush[n], record = res.win && (first || res.time < save.rush[n]);
-  const lines = { scrap: Math.round(res.scrap * scrapRate(save, g, 'rush')), credits: Math.round(done * creditPay(at.own) * .4), cores: Math.floor(done / 2) + (first ? n : 0), ribbons: first ? 3 : 0 };
-  const parts = [...foundParts(save, at, res, rnd), ...Array.from({ length: Math.ceil(done / 2) }, () => rollPart(at.w, computeStats(save).luck, rnd, 1))], skins = [];
+  const lines = { scrap: Math.round(res.scrap * scrapRate(save, g, 'rush')), credits: Math.round(done * creditPay(at.own) * .5), cores: done + (first ? n : 0), ribbons: Math.floor(done / 3) + (first ? 3 : 0) };
+  const parts = [...foundParts(save, at, res, rnd), ...Array.from({ length: Math.ceil(done * .75) }, () => rollPart(at.w, computeStats(save).luck, rnd, 1))], skins = [];
   if (record) save.rush[n] = Math.round(res.time * 10) / 10;
   if (res.win) for (const [k, id] of Object.entries(RUSH_SKINS)) if (n >= k && !save.owned.includes(id)) { save.owned.push(id); skins.push(id); }
   return settle(save, res, at.own, lines, parts, { stars: 0, isNew: false, worldDone: false, record, done, rush: n, skins });
@@ -1070,7 +1152,7 @@ function movePlayer(m, haz, p, inp, dt) {
     p.vx += (mx * spd - p.vx) * k; p.vy += (my * spd - p.vy) * k;
   }
   p.sink = here === 'sand' && p.dashT <= 0 ? Math.min(1, (p.sink || 0) + dt / 1.4) : 0;
-  const x = p.x, y = p.y; moveCircle(m, p, (p.vx + (here === 'tide' && p.dashT <= 0 ? tideDir(p.y) * 48 : 0)) * dt, p.vy * dt, PLAYER_R);
+  const x = p.x, y = p.y; moveCircle(m, p, (p.vx + (here === 'tide' && p.dashT <= 0 ? tideDir(p.y) * 48 : 0) + (p.dashT > 0 ? 0 : p.wind || 0)) * dt, p.vy * dt, PLAYER_R);
   // The map is the same turned half round, so the far side always has a ring too. Guests wait for the host to throw them.
   if (here !== 'warp') p.warped = false; else if (!p.warped && !p.guest && p.dashT <= 0) { p.warped = true; p.warp = [p.x, p.y]; p.x = PW - p.x; p.y = PH - p.y; return; }
   // Walking straight into the corner of a block slides you around it.
@@ -1096,6 +1178,7 @@ class Sim {
     if (mode === 'daily') { const d = dailyOf(opt.day); Object.assign(this.st, { kind: 'waves', name: 'Daily challenge', goal: 'Six waves, one score', waves: 6, budget: 15, hpMul: 1, dmgMul: 1.25, twist: d.twists[0], twist2: d.twists[1] }); }
     if (this.pvp) this.st.twist = '';
     this.map = makeMap(g, seed, !mode && g > 2 && ['waves', 'survive'].includes(this.st.kind));
+    this.weather = weatherOf(g, seed, mode, this.st); this.windDir = seed % 2 ? 1 : -1; this.dropT = 0;
     this.time = 0; this.state = 'play'; this.endT = 0; this.wave = 0; this.gap = 1.5; this.nextId = 1;
     this.enemies = []; this.bullets = []; this.pickups = []; this.zones = []; this.beams = []; this.props = []; this.spawns = []; this.queue = []; this.ev = [];
     this.loot = { scrap: 0, xp: 0, parts: 0, kills: 0, rare: 0, vault: 0 };
@@ -1161,7 +1244,7 @@ class Sim {
       if (boss) this.queue.push([st.world.boss, 'boss']); if (champ) this.queue.push([st.world.roster[2], 'champ']);
       if (!boss) for (const k of this.buildWave((10 + n * .9) * (champ ? .5 : 1) * (1 + .3 * (this.coop - 1)))) this.queue.push([k, Math.random() < .03 + n * .003 ? 'elite' : '']);
     }
-    if (st.kind === 'rush') { const k = st.waves > 1 ? (this.wave - 1) / (st.waves - 1) : 1; this.hpMul = this.base.hp * (.2 + .3 * k); st.dmgMul = this.base.dmg * (.7 + .3 * k); this.queue.push([this.bossWorld.boss, 'boss']); }
+    if (st.kind === 'rush') { const k = st.waves > 1 ? (this.wave - 1) / (st.waves - 1) : 1; this.hpMul = this.base.hp * (.2 + .3 * k); st.dmgMul = this.base.dmg * (.7 + .3 * k); this.queue.push([this.bossWorld.boss, 'boss']); this.packT = 1.5; }
     this.ev.push(['wave', this.wave]);
     if (st.kind === 'boss') this.queue.push([st.world.boss, 'boss']);
     else if (st.kind === 'mini') { this.queue.push([st.world.roster[2], 'champ']); for (const k of this.buildWave(st.budget * .5)) this.queue.push([k]); }
@@ -1252,11 +1335,23 @@ class Sim {
   end(state) { if (this.state === 'play') { this.state = state; this.endT = 0; this.ev.push([state]); if (state === 'win') { for (const k of this.pickups) this.collect(k); this.pickups = []; this.bullets = this.bullets.filter(b => !b.team); this.zones = []; this.beams = []; } } }
   collect(k, p) { if (k.k === 0) this.loot.scrap += k.v; else if (k.k === 2) this.loot.parts++; else if (k.k === 3) this.loot.rare++; else if (p) p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp * k.v / 100); this.ev.push(['get', k.x, k.y, k.k]); }
 
+  // ----- weather -----
+  get wind() { return this.weather === 'storm' ? WEATHER.storm.wind * this.windDir * weatherK(this) : 0; }
+  stepWeather(dt) {
+    const u = (this.time - SPELL.first + SPELL.warn) % SPELL.every; if (this.time >= SPELL.first - SPELL.warn && u < dt) this.ev.push(['weather', 0, 0]);
+    const k = weatherK(this); if (!k) return;
+    if (this.weather === 'storm') for (const b of this.bullets) b.vx += this.wind / WEATHER.storm.wind * (b.team ? 40 : 150) * dt;
+    if (this.weather === 'acid' && (this.dropT -= dt) <= 0) {
+      this.dropT = .5; const p = pick(this.alive()); if (!p) return;
+      for (let i = 0; i < 6; i++) { const x = p.x + rand(-130, 130), y = p.y + rand(-100, 100); if (tileAt(this.map, x, y) === WALL || x < 20 || y < 20 || x > PW - 20 || y > PH - 20) continue; this.zones.push({ x, y, r: 16, t: 1, life: 3.5, dmg: 3.5 * this.st.dmgMul, acid: 1 }); break; }
+    }
+  }
   // ----- main step -----
   step(dt) {
     this.time += dt;
     if (this.state !== 'play') { this.endT += dt; }
     else this.director(dt);
+    if (this.weather && this.state === 'play') this.stepWeather(dt);
     if (this.coop > 1 && !this.pvp) this.stepRevives(dt);
     for (const p of this.players) if (!p.gone) this.stepPlayer(p, dt);
     if (this.state === 'play') { this.flowT -= dt; if (this.flowT <= 0) { this.flowT = .25; flood(this.map, this.alive().map(p => [p.x >> 4, p.y >> 4]), this.flow); } }
@@ -1309,7 +1404,11 @@ class Sim {
       this.spawnT -= dt;
       if (this.spawnT <= 0) { this.spawnT = 3.4; for (const k of this.buildWave(st.budget * (.24 + .16 * (1 - this.timer / st.timer)) * (1 + .3 * (this.coop - 1)))) this.queue.push([k]); }
     }
-    for (let i = this.spawns.length; i--;) { const s = this.spawns[i]; s.t -= dt; if (s.t <= 0) { this.spawns.splice(i, 1); const e = this.addEnemy(s.key, s.tag, s.x, s.y); if (s.minion) { e.minion = true; if (s.from) e.from = s.from; } } }
+    if (st.kind === 'rush' && this.enemies.some(e => e.tag === 'boss' && e.hp > 0) && (this.packT -= dt) <= 0) {
+      this.packT = RUSH_PACK_T; const n = Math.round(RUSH_PACK[0] + (RUSH_PACK[1] - RUSH_PACK[0]) * (this.wave - 1) / (WORLDS.length - 1)) + this.coop - 1;
+      for (let i = this.enemies.length + this.spawns.length - 1, k = 0; k < n && i < n + 2; i++, k++) { this.spawnSoon(pick(this.bossWorld.roster.slice(0, 3))); this.spawns.at(-1).minion = true; }
+    }
+    for (let i = this.spawns.length; i--;) { const s = this.spawns[i]; s.t -= dt; if (s.t <= 0) { this.spawns.splice(i, 1); const e = this.addEnemy(s.key, s.tag, s.x, s.y); if (s.minion) { e.minion = true; if (st.kind === 'rush' && !s.from) e.hp = e.max *= .5; if (s.from) e.from = s.from; } } }
     const cap = 13 + Math.min(st.w, 6) * 2 + (this.coop - 1) * 5;
     while (this.queue.length && this.enemies.length + this.spawns.length < cap) this.spawnSoon(...this.queue.shift());
     if (st.kind !== 'survive' && !this.queue.length && !this.spawns.length && !this.enemies.some(e => e.hp > 0)) { if (this.wave >= st.waves) this.end('win'); else { this.gap = st.kind === 'rush' ? 2.4 : 1.3; if (st.kind === 'rush') this.timer += RUSH_MORE; for (const p of this.players) if (p.dead) p.reviveT = Math.min(p.reviveT, 1); } if (st.kind === 'endless' && this.wave % 3 === 0) this.offerPerks(); }
@@ -1381,7 +1480,7 @@ class Sim {
     if (p.dead && this.pvp) { if (this.state === 'play' && (p.reviveT -= dt) <= 0) this.respawn(p); return; }
     if (p.dead) { if (this.state === 'play' && (p.reviveT -= dt) <= 0) { const f = this.alive().sort((a, b) => b.hp / b.stats.hp - a.hp / a.stats.hp)[0]; p.dead = false; p.hp = s.hp * .6; p.inv = 2.5; p.ammo = s.mag; p.reloadT = 0; p.gadT = 0; if (f) { p.x = f.x; p.y = f.y; } this.ev.push(['up', p.x, p.y]); } return; }
     p.aim = inp.aim; if (this.frozen) return;
-    movePlayer(this.map, this.st.world.haz, p, inp, dt);
+    p.wind = this.wind; movePlayer(this.map, this.st.world.haz, p, inp, dt);
     if (p.launched) { p.launched = false; this.ev.push(['launch', p.x, p.y, 0, p.id]); }
     if (p.warp) { this.ev.push(['warp', p.warp[0], p.warp[1], p.x, p.y]); p.warp = null; }
     if (p.dashed) { p.dashed = false; p.dashHit = []; if (s.dashload && p.ammo < s.mag) { p.ammo = Math.min(s.mag, p.ammo + Math.ceil(s.mag * s.dashload)); p.reloadT = 0; } this.ev.push(['dash', p.x, p.y, p.dashA, p.id]); }
@@ -1458,7 +1557,8 @@ class Sim {
       if (z.t > 0) return true;
       if (!z.life) { this.ev.push(['boom', z.x, z.y, z.r, 1]); for (const p of this.players) if (!p.dead && dist(p, z) < z.r + 3) this.hurtPlayer(p, z.dmg); return false; }
       z.life -= dt; z.tick = (z.tick || 0) - dt;
-      if (z.tick <= 0) { z.tick = .4; for (const p of this.players) if (!p.dead && p.dashT <= 0 && dist(p, z) < z.r) this.hurtPlayer(p, z.dmg, true); }
+      if (z.tick <= 0) { z.tick = .4; for (const p of this.players) if (!p.dead && p.dashT <= 0 && dist(p, z) < z.r) this.hurtPlayer(p, z.dmg, true);
+        if (z.acid) for (const e of this.enemies) if (e.hp > 0 && !ENEMIES[e.key].fly && dist(e, z) < z.r + e.r * .5) this.hitEnemy(e, e.max * (e.ai === 'boss' ? .003 : .06), this.nearest(e) ?? this.players[0], { dot: 1 }); }
       return z.life > 0;
     });
     this.beams = this.beams.filter(b => {
@@ -1521,7 +1621,7 @@ class Sim {
     const p = this.nearest(e); if (!p || this.state === 'lose') return;
     // Spikes do not care who stands on them.
     if (e.spikeT > 0) e.spikeT -= dt; else if (!ENEMIES[e.key].fly && spikeOn(this.time) && tileAt(this.map, e.x, e.y) === SPIKE) { e.spikeT = .5; this.hitEnemy(e, e.max * (e.ai === 'boss' ? .004 : .14), p, { dot: 1 }); if (e.hp <= 0) return; }
-    const d = ENEMIES[e.key], seen = sees(this.map, e, p), D = dist(e, p), sdt = dt * (1 - e.slow);
+    const d = ENEMIES[e.key], D = dist(e, p), seen = sees(this.map, e, p) && !(this.weather === 'dark' && e.ai !== 'boss' && D > 110 && weatherK(this) > .5), sdt = dt * (1 - e.slow);
     e.v = e.spd; e.t -= sdt;
     if (e.ai !== 'shield' && e.act === 0) e.ang = angTo(e, p);
     dt = sdt;
@@ -3524,7 +3624,7 @@ const accounts = () => readAccounts().list.map(id => { if (id === account) retur
 function useAccount(id) {
   if (run) return; store(); Net.close(); Net.last = ''; Net.note = ''; const a = readAccounts(); if (!a.list.includes(id)) a.list.push(id); a.on = id; writeAccounts(a);
   account = id; SAVE_KEY = keyOf(id); save = loadSave(); store(); for (const k in purse) delete purse[k];
-  selStage = Math.min(save.stage, TOTAL_STAGES - 1); selGun = selGad = selPart = tryOn = null; selLv = selRush = 0; if (master) master.gain.value = save.vol; if (musicGain) musicGain.gain.value = save.music * .5;
+  selStage = Math.min(save.stage, TOTAL_STAGES - 1); selGun = selGad = selPart = tryOn = null; selPage = -1; selLv = selRush = 0; if (master) master.gain.value = save.vol; if (musicGain) musicGain.gain.value = save.music * .5;
 }
 function addAccount(name) { useAccount('a' + Date.now().toString(36)); save.name = cleanName(name); store(); }
 function dropAccount(id) { const a = readAccounts(); if (id === account || a.list.length < 2) return; a.list = a.list.filter(i => i !== id); writeAccounts(a); try { localStorage.removeItem(keyOf(id)); } catch {} }
@@ -3537,6 +3637,7 @@ const lastPlayed = {};
 // name: [wave or 'noise', start Hz, end Hz, seconds, volume, delay], or a list of those played together
 const run3 = (wave, notes, gap, len, vol) => notes.map((f, i) => [wave, f, f, len, vol, i * gap]);
 const SOUNDS = {
+  stormsky: [['noise', 300, 1600, 1.4, .34], ['noise', 1600, 260, 1.6, .3, 1.2]], acidsky: [['noise', 6000, 2600, 1.6, .16], ['sine', 900, 300, .12, .14, .5], ['sine', 1100, 380, .12, .12, .8]], darksky: [['square', 120, 118, .1, .2], ['square', 120, 116, .1, .16, .22], ['sawtooth', 180, 28, .9, .26, .45]],
   pistol: [['square', 420, 90, .09, .2], ['noise', 5000, 900, .05, .16]], smg: [['square', 520, 140, .05, .12], ['noise', 6000, 1500, .03, .1]], shotgun: [['noise', 1800, 200, .22, .4], ['sine', 160, 45, .16, .4], ['noise', 900, 1600, .04, .1, .3], ['noise', 1600, 800, .04, .1, .38]], revolver: [['noise', 2600, 160, .2, .38], ['sine', 190, 50, .14, .34]],
   twins: [['square', 470, 110, .06, .15], ['noise', 5600, 1200, .04, .13]], bow: [['triangle', 900, 180, .09, .3], ['noise', 3400, 900, .06, .16], ['square', 160, 120, .04, .08, .18]], burst: [['square', 400, 95, .05, .16], ['noise', 4600, 800, .04, .14]], disc: [['triangle', 500, 1300, .12, .2], ['noise', 2400, 1200, .05, .12]], flame: ['noise', 900, 500, .12, .12], tesla: [['sawtooth', 1700, 500, .06, .08], ['square', 2600, 900, .04, .05]], minigun: [['square', 340, 90, .04, .11], ['noise', 3600, 900, .035, .1]], saw: [['sawtooth', 220, 520, .16, .12], ['noise', 5200, 2600, .1, .12]], rail: [['sawtooth', 2400, 60, .4, .24], ['noise', 6000, 100, .4, .38], ['sine', 120, 30, .4, .4]],
   thorns: ['noise', 4200, 1400, .12, .16], ready: ['triangle', 900, 1350, .05, .05], rifle: [['square', 360, 80, .07, .17], ['noise', 4000, 700, .05, .14]], sniper: [['noise', 4200, 120, .34, .4], ['sine', 240, 40, .3, .34], ['noise', 2200, 900, .05, .1, .45]], lmg: [['square', 300, 70, .06, .15], ['noise', 3000, 500, .05, .12]], launcher: [['sine', 220, 50, .2, .42], ['noise', 900, 300, .1, .14]],
@@ -3701,7 +3802,7 @@ function canRevive() { const S = run?.scene, me = S?.players.find(q => q.id === 
 const lookOf = (S, id) => S.players.find(p => p.id === id)?.look;
 // role: solo | host | guest. scene is a Sim, or a guest's copy of the host's Sim (net.js).
 function startRun(scene, role, me) {
-  run = { scene, role, me, paused: false, acc: 0, born: {}, found: [], seen: 0, rares: [], rate: scrapRate(save, scene.g, scene.mode, scene.opt), art: buildMapArt(scene.map, scene.st.w, scene.seed), over: false };
+  run = { scene, role, me, slain: {}, paused: false, acc: 0, born: {}, found: [], seen: 0, rares: [], rate: scrapRate(save, scene.g, scene.mode, scene.opt), art: buildMapArt(scene.map, scene.st.w, scene.seed), over: false };
   bubbles = {}; pings = []; sayAt = 0; drawSay(); flightZ.clear();
   fx = []; recoil = {}; keys.clear(); tapped.clear(); mouse.down = mouse.alt = false;
   const p = scene.players.find(q => q.id === me); cam.x = p.x - VW / 2; cam.y = p.y - VH / 2;
@@ -3715,6 +3816,7 @@ function finishRun(res) {
   res.found = run.found; res.rares = run.rares;
   const S = run.scene, g = S.g, pay = S.pvp ? null : payRun(save, g, res, S.mode, S.opt);
   if (run.role === 'host') Net.sendEnd(S, res.win);
+  if (pay) pay.book = writeBook(save, run.slain);
   const board = S.players.length < 2 ? null : run.role === 'guest' ? cleanBoard(run.board, S) : boardOf(S);
   // The gun you carried learns from what you did with it.
   const me = run.me, kills = board?.find(r => r[0] === me)?.[3] ?? S.loot.kills, mast = S.mode === 'daily' ? null : learn(save, save.gun, kills * (S.pvp ? 6 : 1) + (res.win ? 15 : 0)); store();
@@ -3740,10 +3842,11 @@ function burst(x, y, n, cols, v = 70, life = .45, size = 2) { for (let i = 0; i 
 const shake = n => { if (save.shake && !CALM) cam.shake = Math.min(9, Math.max(cam.shake, n)); };
 function effects(S, evs, me) {
   for (const [k, x, y, v, c, by] of evs) switch (k) {
+    case 'weather': say(weatherName(S.st.w, S.weather) + (S.weather === 'dark' ? ' ahead' : ' coming'), WEATHER[S.weather].text, 2.8); sfx(S.weather + 'sky'); break;
     case 'warp': for (const [a, b] of [[x, y], [v, c]]) { fx.push({ k: 'floor', x: a, y: b + 6, r: 24, t: .35, max: .35, col: '#c8b0ff' }, { k: 'puff', x: a, y: b, r: 16, t: .25, max: .25, col: W }); burst(a, b, 14, ['#7a4be0', '#c8b0ff', W], 80, .45); } sfx('blink'); break;
     case 'shot': { const p = S.players.find(q => q.id === c); recoil[c] = 1; sfx(p.loadout.gun); fx.push({ k: 'flash', x, y, a: v, t: .05 }); fx.push({ k: 'dot', x: p.x, y: p.y - 4, vx: -Math.cos(v) * 30 + rand(-20, 20), vy: -50, g: 260, t: .5, col: '#e0b84a', s: 1 }); if (c === me) shake({ rail: 6, sniper: 4, shotgun: 3, launcher: 3, revolver: 2.4, saw: 1.6, flame: .3, minigun: .9 }[p.loadout.gun] || .8); if (p.loadout.gun === 'rail') railFx(S.map, p, x, y, v); break; }
     case 'hit': sfx(c ? 'crit' : 'hit'); fx.push({ k: 'num', x: x + rand(-9, 9), y: y - 4 - rand(0, 7), vx: 0, vy: -26, t: c ? .75 : .5, txt: fmtNum(Math.max(1, Math.round(v))), col: c ? '#ffe15a' : '#ffffff', big: c }); impactFx(lookOf(S, by), x, y + 5, c); break;
-    case 'die': { const key = ENEMY_KEYS[v], pal = ENEMY_ART[key][0], from = S.players.find(p => p.id === me), a = Math.atan2(y - from.y, x - from.x); if (!killFx(lookOf(S, by), key, x, y, c)) fx.push({ k: 'corpse', key, x, y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 45, spin: Math.cos(a) < 0 ? -1 : 1, big: c ? 2 : 1, t: c ? .8 : .42, max: c ? .8 : .42 }); burst(x, y, c ? 70 : 13, [pal.a, pal.b, pal.c, INK], c ? 150 : 85, c ? 1.1 : .5, c ? 4 : 3); fx.push({ k: 'ring', x, y, r: c ? 60 : 14, t: .25, max: .25, col: pal.c }); sfx(c ? 'bigdie' : 'die', c ? 1 : 1.5 - Math.min(.8, ENEMIES[key].r * .08)); if (c) shake(9); break; }
+    case 'die': { const key = ENEMY_KEYS[v]; if (key) run.slain[key] = (run.slain[key] || 0) + 1; const pal = ENEMY_ART[key][0], from = S.players.find(p => p.id === me), a = Math.atan2(y - from.y, x - from.x); if (!killFx(lookOf(S, by), key, x, y, c)) fx.push({ k: 'corpse', key, x, y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 45, spin: Math.cos(a) < 0 ? -1 : 1, big: c ? 2 : 1, t: c ? .8 : .42, max: c ? .8 : .42 }); burst(x, y, c ? 70 : 13, [pal.a, pal.b, pal.c, INK], c ? 150 : 85, c ? 1.1 : .5, c ? 4 : 3); fx.push({ k: 'ring', x, y, r: c ? 60 : 14, t: .25, max: .25, col: pal.c }); sfx(c ? 'bigdie' : 'die', c ? 1 : 1.5 - Math.min(.8, ENEMIES[key].r * .08)); if (c) shake(9); break; }
     case 'spawn': sfx('spawn'); break;
     case 'emote': bubble(c, v); break;
     case 'ping': { const p = S.players.find(q => q.id === c), mine = S.players.find(q => q.id === me); if (S.sides && p?.side !== mine.side) break; pings = pings.filter(q => q.id !== c); pings.push({ id: c, x, y, foe: v, col: v ? '#ff6a6a' : teamCol(p), till: performance.now() + 4500 }); sfx('ping'); break; }
@@ -3885,6 +3988,18 @@ function drawVignette(w) {
   G.drawImage(vig, 0, 0);
 }
 
+// Streaks across the screen. They slide with the camera, so they seem to hang over the map.
+function drawSky(S, k, t) {
+  if (S.weather === 'dark') return;
+  const storm = S.weather === 'storm', col = storm ? STORMS[S.st.w][1] : '#b8ff3c', n = CALM ? 24 : 90, vx = storm ? S.windDir * 420 : -60, vy = storm ? 40 : 460;
+  G.fillStyle = col; G.globalAlpha = (storm ? .2 : .07) * k; G.fillRect(0, 0, VW, VH);
+  const at = (v, size) => (v % size + size) % size;
+  if (storm && !CALM) for (let i = 0; i < 7; i++) { const x = at(i * 211 + t * vx * .5 - cam.x, VW + 240) - 120, y = at(i * 97 - cam.y * .9, VH + 80) - 40; G.globalAlpha = .1 * k; G.beginPath(); G.ellipse(x, y, 110, 26, 0, 0, 7); G.fill(); }
+  G.globalAlpha = (storm ? .6 : .5) * k;
+  for (let i = 0; i < n; i++) { const q = .6 + i % 5 * .1, x = at(i * 137.5 + t * vx * q - cam.x, VW + 40) - 20, y = at(i * 71.3 + t * vy * q - cam.y, VH + 40) - 20; if (storm) G.fillRect(R(x), R(y), 6 + i % 4 * 4, 1); else { G.fillRect(R(x), R(y), 1, 4); G.fillRect(R(x) - 1, R(y) + 4, 1, 4); } }
+  G.globalAlpha = 1;
+}
+
 let darkness = null;
 function drawDark(at) {
   const s = 1600;
@@ -3918,7 +4033,10 @@ function draw(S, dt) {
   for (let y = Math.max(0, oy >> 4); y < Math.min(MAP_H, (oy + VH >> 4) + 1); y++) for (let x = Math.max(0, ox >> 4); x < Math.min(MAP_W, (ox + VW >> 4) + 1); x++) { const v = S.map[y * MAP_W + x]; if (v > WALL) tileArt(v, x, y, w, t); }
   drawCrack(S.map, t); landings(S); if (S.core) drawCore(S, t);
 
-  for (const z of S.zones) if (z.life) { G.globalAlpha = .7; disc(z.x, z.y, R(z.r), '#a83a14'); disc(z.x, z.y, R(z.r * .7), '#ff8a2e'); G.globalAlpha = 1; } else { G.globalAlpha = .25; disc(z.x, z.y, R(z.r), '#ff3030'); G.globalAlpha = .55; disc(z.x, z.y, Math.max(0, R(z.r * (1 - clamp(z.t / .95, 0, 1)))), '#ff5a3c'); G.globalAlpha = 1; ring(z.x, z.y, z.r, '#ffb0a0'); }
+  for (const z of S.zones) if (z.acid) {
+      if (z.t > 0) { const q = 1 - z.t; G.globalAlpha = .3; disc(z.x, z.y, Math.max(1, R(z.r * q)), '#2a4a10'); G.globalAlpha = 1; ring(z.x, z.y, z.r, '#b8ff3c', 1); if (z.t < .25) line(z.x - 2, z.y - z.t * 300, z.x, z.y - z.t * 300 + 9, '#d8ff7a', 2); }
+      else { G.globalAlpha = Math.min(.8, z.life); disc(z.x, z.y, z.r, '#35591a'); disc(z.x, z.y, z.r - 2, '#6fb32a'); disc(z.x - 3, z.y - 3, z.r >> 1, '#a8e84a'); for (let i = 0; i < 3; i++) { const q = (t * 1.3 + i / 3 + z.x) % 1, a = i * 2.1 + z.y; G.fillStyle = '#e4ffa0'; G.fillRect(R(z.x + Math.cos(a) * 8), R(z.y + Math.sin(a) * 7 - q * 5), 2, 2); } G.globalAlpha = 1; }
+    } else if (z.life) { G.globalAlpha = .7; disc(z.x, z.y, R(z.r), '#a83a14'); disc(z.x, z.y, R(z.r * .7), '#ff8a2e'); G.globalAlpha = 1; } else { G.globalAlpha = .25; disc(z.x, z.y, R(z.r), '#ff3030'); G.globalAlpha = .55; disc(z.x, z.y, Math.max(0, R(z.r * (1 - clamp(z.t / .95, 0, 1)))), '#ff5a3c'); G.globalAlpha = 1; ring(z.x, z.y, z.r, '#ffb0a0'); }
   for (const s of S.spawns) { const f = Math.floor(t * 12) % 2; ring(s.x, s.y, (s.tag === 'boss' ? 26 : 9) * (.5 + s.t * .6), f ? '#ff4d4d' : '#ffd0c0', 1); line(s.x - 4, s.y - 4, s.x + 4, s.y + 4, '#ff4d4d'); line(s.x + 4, s.y - 4, s.x - 4, s.y + 4, '#ff4d4d'); }
   for (const k of S.pickups) { const y = R(k.y + Math.sin(t * 5 + k.x) * 1.5), x = R(k.x); if (k.k === 0) { G.fillStyle = INK; G.fillRect(x - 3, y - 3, 6, 6); G.fillStyle = '#d9a066'; G.fillRect(x - 2, y - 2, 4, 4); G.fillStyle = '#ffe0b0'; G.fillRect(x - 2, y - 2, 2, 1); G.fillStyle = INK; G.fillRect(x, y, 1, 1); } else if (k.k === 1) { G.drawImage(HEART, x - 5, y - 5); } else if (k.k === 3) { G.drawImage(glow('#ffe15a', 22), x - 22, y - 22); const c = partIcon('scope', 9); G.drawImage(c, x - (c.width >> 1), y - (c.height >> 1)); } else { G.drawImage(glow('#5affd0', 14), x - 14, y - 14); G.drawImage(partIcon('dot', 7), x - 3, y - 3); } }
 
@@ -3928,7 +4046,7 @@ function draw(S, dt) {
 
   for (const o of S.props) if (o.k === 'bubble') drawDome(o, t);
   for (const b of S.beams) { const x2 = b.x + Math.cos(b.a) * b.len, y2 = b.y + Math.sin(b.a) * b.len; if (b.warn > 0) line(b.x, b.y, x2, y2, Math.floor(t * 14) % 2 ? '#ff5a7a' : '#ffffff', 1); else { G.globalAlpha = .35; line(b.x, b.y, x2, y2, '#ff3860', 13); G.globalAlpha = 1; line(b.x, b.y, x2, y2, '#ff7a9a', 7); line(b.x, b.y, x2, y2, '#ffffff', 3); } }
-  if (hasTwist(S.st, 'dark')) drawDark(focus);
+  const sky = weatherK(S); if (hasTwist(S.st, 'dark')) drawDark(focus); else if (S.weather === 'dark' && sky) { G.globalAlpha = S.time * 9 % 1 < .5 && sky < .8 ? sky * .4 : sky; drawDark(focus); G.globalAlpha = 1; }
   for (const b of S.bullets) {
     if (b.team) { const q = b.r | 0; disc(b.x, b.y, q + 1, '#3a0820'); disc(b.x, b.y, q, b.k === 1 ? '#c04dff' : '#ff3c5a'); disc(b.x, b.y, q - 2, '#ffe0e6'); }
     else drawShot(b, b.p?.look ?? DEFAULT_LOOK, t, b.tur ? '' : b.p?.loadout.gun, b.p);
@@ -3942,7 +4060,7 @@ function draw(S, dt) {
   for (const id in recoil) recoil[id] = Math.max(0, recoil[id] - dt * 9);
 
   G.setTransform(1, 0, 0, 1, 0, 0);
-  drawMotes(w, t); drawVignette(w); drawIris(focus, Math.min(t / .5, S.endT > 1.6 ? (2 - S.endT) / .4 : 1));
+  drawMotes(w, t); if (sky) drawSky(S, sky, t); drawVignette(w); drawIris(focus, Math.min(t / .5, S.endT > 1.6 ? (2 - S.endT) / .4 : 1));
   drawPointers(S); drawSticks();
   if (!run.paused && !me.dead) { const mx = R((mouse.x - r.left) / r.width * VW), my = R((mouse.y - r.top) / r.height * VH), s = 4 + (recoil[run.me] || 0) * 4; for (const [c, o] of [[INK, 1], ['#ffffff', 0]]) { G.fillStyle = c; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.fillRect(R(mx + a * s - (a < 0 ? 3 : 0)) - o, R(my + b * s - (b < 0 ? 3 : 0)) - o, (a ? 4 : 1) + o * 2, (b ? 4 : 1) + o * 2); } }
 }
@@ -4016,11 +4134,12 @@ function hud(S, dt) {
   if (!p.dead && p.hp < p.stats.hp * .3 && S.state === 'play' && !run.paused && S.time - heartAt > .9) { heartAt = S.time; sfx('heart'); } if (S.time < heartAt) heartAt = 0;
   if (banner && (banner.t -= dt) <= 0) { banner = null; $('#banner').className = ''; }
   const mid = st.kind === 'survive' ? Math.max(0, Math.ceil(S.timer)) + 's left' : S.mode === 'endless' ? 'Wave ' + Math.max(1, S.wave) : S.sides ? SIDES[0] + ' ' + S.sc[0] + ' : ' + S.sc[1] + ' ' + SIDES[1] + ', you are ' + SIDES[p.side] + (S.core ? S.time > CORE_TIME ? ', next point wins' : ', ' + clock(CORE_TIME - S.time) : '') : S.pvp ? 'First to ' + DUEL_WINS + ', you have ' + p.score : S.mode === 'rush' ? 'Boss ' + Math.max(1, S.wave) + '/' + st.waves + ', ' + Math.max(0, Math.ceil(S.timer)) + 's left' : st.kind === 'waves' ? 'Wave ' + Math.max(1, S.wave) + '/' + st.waves : '';
+  const sky = S.weather && weatherK(S) ? weatherName(st.w, S.weather) : '';
   const down = canRevive(), use = $('#use'); use.hidden = $('#tuse').hidden = !down || touchOn && !padOn && down === undefined; if (down && use.dataset.k !== down.name + padOn + touchOn) { use.dataset.k = down.name + padOn + touchOn; use.replaceChildren(el('b', touchOn && !padOn ? '' : 'Hold ' + (padOn ? 'Y' : 'F') + ' to help ' + down.name + ' up')); }
   if (sayAt && performance.now() > sayAt) { sayAt = 0; drawSay(); }
   if (S.players.length > 1) { drawMates(S); drawDown(S, p); drawCount(S); }
   const lag = run.role === 'guest' && Net.silence() > 2 ? 'Waiting for the host' : '';
-  const s = [Math.ceil(p.hp), p.stats.hp, p.ammo, p.stats.mag, p.reloadT > 0, p.dashCd <= 0, Math.ceil(p.gadT), p.offer?.join(), p.picks, mid, S.loot.scrap, S.loot.parts, lag, boss ? Math.ceil(boss.hp / boss.max * 200) : -1, padOn, Math.ceil(p.dashCd * 20), Math.ceil(p.gadT * 5)].join('|');
+  const s = [Math.ceil(p.hp), p.stats.hp, p.ammo, p.stats.mag, p.reloadT > 0, p.dashCd <= 0, Math.ceil(p.gadT), p.offer?.join(), p.picks, mid, sky, S.loot.scrap, S.loot.parts, lag, boss ? Math.ceil(boss.hp / boss.max * 200) : -1, padOn, Math.ceil(p.dashCd * 20), Math.ceil(p.gadT * 5)].join('|');
   if (s === hudState) return; hudState = s;
   $('#hp i').style.width = p.hp / p.stats.hp * 100 + '%'; $('#hp').classList.toggle('low', !p.dead && p.hp < p.stats.hp * .3); $('#hp b').textContent = Math.ceil(p.hp) + ' / ' + p.stats.hp;
   if (!$('#face').firstChild) hudIcons(p);
@@ -4028,7 +4147,7 @@ function hud(S, dt) {
   for (const [id, left, all, key] of [['#dash', p.dashCd, p.stats.dash, padOn ? 'A' : 'Space'], ['#gad', p.gadT, p.gad.cd * p.stats.gad, padOn ? 'LB' : 'E']]) { const d = $(id); d.className = 'slot' + (left <= 0 ? ' ready' : ''); d.style.setProperty('--cd', clamp(left / all, 0, 1) * 100 + '%'); d.lastChild.textContent = left > 0 ? left.toFixed(left < 1 ? 1 : 0) : key; }
   $('#tgad').textContent = GADGETS[p.loadout.gadget].name + (p.gadT > 0 ? ' ' + Math.ceil(p.gadT) : ''); $('#tgad').className = p.gadT <= 0 ? 'go' : ''; $('#tdash').className = p.dashCd <= 0 ? 'go' : '';
   drawOffer(p);
-  $('#mid').textContent = lag || mid; $('#loot').textContent = S.pvp ? '' : fmtNum(run.seen) + ' scrap' + (S.loot.parts ? '   ' + S.loot.parts + (S.loot.parts > 1 ? ' parts' : ' part') : '');
+  $('#mid').textContent = lag || [mid, sky].filter(Boolean).join(', '); $('#loot').textContent = S.pvp ? '' : fmtNum(run.seen) + ' scrap' + (S.loot.parts ? '   ' + S.loot.parts + (S.loot.parts > 1 ? ' parts' : ' part') : '');
   $('#boss').hidden = !boss; if (boss) { $('#boss b').textContent = boss.tag === 'champ' ? 'Champion' : ENEMIES[boss.key].name; $('#boss i').style.width = boss.hp / boss.max * 100 + '%'; }
 }
 
@@ -4110,7 +4229,7 @@ PHONE.addEventListener('change', () => setTouch(PHONE.matches)); if (PHONE.match
 // The host runs the simulation. Guests send input, receive snapshots and predict their own movement.
 
 // Raise this whenever messages or stages change, so mismatched versions say so instead of misbehaving.
-const NET_V = 4, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
+const NET_V = 5, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
 const TAGS = ['', 'elite', 'champ', 'boss'], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 // PeerJS (src/peerjs.min.js, MIT licence) and its free public server introduce players by room code.
 // After that the game runs directly between them.
@@ -4234,7 +4353,7 @@ const Net = {
       o: S.props.map(o => [o.k, r1(o.x), r1(o.y), r2(o.t), r2(o.aim || 0), Math.round(o.r || 0), r2(o.max || 1), o.p?.id ?? -1]),
       e: S.enemies.map(e => [e.id, e.type, r1(e.x), r1(e.y), Math.max(.001, Math.round(e.hp / e.max * 1000) / 1000), r2(e.ang), e.act, r2(e.t), TAGS.indexOf(e.tag), e.flash > 0 ? 1 : 0, e.slow > 0 ? 1 : 0, e.burnT > 0 ? 1 : 0]),
       b: S.bullets.map(b => [r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), b.r, b.team, b.k, b.p?.id ?? -1, b.tur || 0]), k: S.pickups.map(k => [r1(k.x), r1(k.y), k.k]),
-      z: S.zones.map(z => [r1(z.x), r1(z.y), z.r, r2(z.t), z.life || 0]), m: S.beams.map(b => [r1(b.x), r1(b.y), r2(b.a), b.spin, r2(b.warn), Math.round(b.len)]), s: S.spawns.map(s => [r1(s.x), r1(s.y), r2(s.t), s.tag]) });
+      z: S.zones.map(z => [r1(z.x), r1(z.y), z.r, r2(z.t), r1(z.life || 0), z.acid || 0]), m: S.beams.map(b => [r1(b.x), r1(b.y), r2(b.a), b.spin, r2(b.warn), Math.round(b.len)]), s: S.spawns.map(s => [r1(s.x), r1(s.y), r2(s.t), s.tag]) });
     this.buf = [];
     // A guest on a slow line skips snapshots instead of falling further behind.
     for (const p of this.peers) if (p.ch.readyState === 'open' && p.ch.bufferedAmount < 60000) p.ch.send(o);
@@ -4278,7 +4397,7 @@ const Net = {
       return { id, key, type, tag: T, ai: T === 'champ' ? 'boss' : d.ai, r: T === 'champ' ? 13 : d.r * (T === 'elite' ? 1.3 : 1), x: o.x, y: o.y, tx: x, ty: y, hp, max: 1, ang, act, t, flash, slow, burnT };
     });
     S.bullets = m.b.map(([x, y, vx, vy, r, team, k, id, tur]) => ({ x, y, vx, vy, r, team, k, tur, p: S.players.find(q => q.id === id) }));
-    S.pickups = m.k.map(([x, y, k]) => ({ x, y, k })); S.zones = m.z.map(([x, y, r, t, life]) => ({ x, y, r, t, life }));
+    S.pickups = m.k.map(([x, y, k]) => ({ x, y, k })); S.zones = m.z.map(([x, y, r, t, life, acid]) => ({ x, y, r, t, life, acid }));
     S.props = m.o.map(([k, x, y, t, aim, r, max, id]) => ({ k, x, y, t, aim, r, max, p: S.players.find(q => q.id === id) }));
     S.beams = m.m.map(([x, y, a, spin, warn, len]) => ({ x, y, a, spin, warn, len })); S.spawns = m.s.map(([x, y, t, tag]) => ({ x, y, t, tag }));
   },
@@ -4294,7 +4413,7 @@ const Net = {
     if ((this.pingT -= dt) <= 0) { this.pingT = 2; this.send(this.peers[0], { t: 'ping', T: performance.now(), ms: this.ms }); }
     if ((this.sendT -= dt) <= 0) { this.sendT = .033; this.send(this.peers[0], { t: 'in', i: [r2(i.mx), r2(i.my), r2(i.aim), (i.fire ? 1 : 0) | (i.dash ? 2 : 0) | (i.reload ? 4 : 0) | (i.gad ? 8 : 0) | (i.use ? 16 : 0), ++this.seq] }); this.hist.push({ q: this.seq, x: me.x, y: me.y }); if (this.hist.length > 60) this.hist.shift(); tapped.clear(); }
     S.time += dt; me.aim = i.aim;
-    if (!me.dead && S.state === 'play' && !S.frozen) { movePlayer(S.map, S.st.world.haz, me, i, dt); me.launched = false; if (me.dashed) { me.dashed = false; S.ev.push(['dash', me.x, me.y, me.dashA, me.id]); } if (me.ex || me.ey) { const k = Math.min(1, dt * 7), dx = me.ex * k, dy = me.ey * k; me.x += dx; me.y += dy; me.ex -= dx; me.ey -= dy; for (const h of this.hist) { h.x += dx; h.y += dy; } } }
+    if (!me.dead && S.state === 'play' && !S.frozen) { me.wind = S.wind; movePlayer(S.map, S.st.world.haz, me, i, dt); me.launched = false; if (me.dashed) { me.dashed = false; S.ev.push(['dash', me.x, me.y, me.dashA, me.id]); } if (me.ex || me.ey) { const k = Math.min(1, dt * 7), dx = me.ex * k, dy = me.ey * k; me.x += dx; me.y += dy; me.ex -= dx; me.ey -= dy; for (const h of this.hist) { h.x += dx; h.y += dy; } } }
     for (const p of S.players) if (p !== me && p.flyT > 0) p.flyT -= dt;
     for (const p of S.players) if (p.dead) p.reviveT = Math.max(0, p.reviveT - dt);
     const k = Math.min(1, dt * 14);
@@ -4324,13 +4443,14 @@ const SPOTS = [
   { tab: 'wardrobe', name: 'Tailor', say: 'You are not going out like that.', x: 888, y: 336, col: '#d860a8', look: { skin: 'a', hair: 'bun', hairCol: 'pink', outfit: 'robe', outfitCol: 'purple', pattern: 'sash' } },
   { tab: 'trials', name: 'Challenges', say: 'Same rules for everyone. No excuses.', x: 840, y: 512, col: '#e8622e', look: { skin: 'c', hair: 'mohawk', hairCol: 'flame', face: 'patch', outfit: 'armor', outfitCol: 'red', back: 'cape' } },
   { tab: 'contracts', name: 'Contracts', say: 'Paid work, pinned to a board.', x: 360, y: 528, board: true },
+  { tab: 'book', name: 'Archivist', say: 'Describe it to me. Was it on fire?', x: 200, y: 512, col: '#3f8f6a', look: { skin: 'c', hair: 'bun', hairCol: 'white', face: 'monocle', outfit: 'robe', outfitCol: 'teal', gloves: 'brown' } },
   { tab: 'settings', name: 'Caretaker', say: 'Too loud? Too shaky? Tell me.', x: 520, y: 528, col: '#8a8078', look: { skin: 'b', hair: 'bald', face: 'beard', hairCol: 'white', outfit: 'jacket', outfitCol: 'grey', hat: 'cap' } },
   { tab: 'online', name: 'Radio', say: 'Call your friends over.', x: 680, y: 528, col: '#7a6ae0', look: { skin: 'frost', hat: 'phones', hair: 'long', hairCol: 'blue', outfit: 'hoodie', outfitCol: 'navy' } },
 ];
 for (const s of SPOTS) if (s.look) s.look = cleanLook(s.look);
 const CAMP_W = 64, CAMP_H = 42, YARD = { x0: 4, y0: 4, x1: 60, y1: 38 }, FIRE = { x: 520, y: 344 };
 // Things that only stand around: [kind, x, y]. The solid ones take up the tiles under them.
-const DECOR = [['heap', 184, 240], ['target', 88, 232], ['target', 312, 232], ['tent', 408, 256, '#6a7a4a'], ['tent', 632, 256, '#7a5a4a'], ['pile', 840, 240], ['pile', 712, 232], ['barrel', 936, 232], ['tree', 200, 448], ['tent', 104, 464, '#4a6a7a'], ['heap', 296, 432], ['tree', 744, 448], ['barrel', 440, 440], ['barrel', 600, 440], ['heap', 904, 432], ['barrel', 936, 496], ['tree', 88, 576], ['tent', 232, 560, '#7a4a5a'], ['tree', 936, 592], ['tent', 808, 576, '#5a5a8a'], ['heap', 440, 592], ['pile', 600, 592]];
+const DECOR = [['heap', 184, 240], ['target', 88, 232], ['target', 312, 232], ['tent', 408, 256, '#6a7a4a'], ['tent', 632, 256, '#7a5a4a'], ['pile', 840, 240], ['pile', 712, 232], ['barrel', 936, 232], ['tree', 200, 448], ['tent', 104, 464, '#4a6a7a'], ['heap', 296, 432], ['tree', 744, 448], ['barrel', 440, 440], ['barrel', 600, 440], ['heap', 904, 432], ['barrel', 936, 496], ['tree', 88, 576], ['tent', 232, 592, '#7a4a5a'], ['tree', 936, 592], ['tent', 808, 576, '#5a5a8a'], ['heap', 440, 592], ['pile', 600, 592]];
 // What the player bumps into. The art uses a copy without the stalls.
 const lobbyMap = (() => {
   const m = sized(new Uint8Array(CAMP_W * CAMP_H).fill(WALL), CAMP_W);
@@ -4364,7 +4484,7 @@ function stroll(p, dt) {
 // ---------- what lies over the camp ----------
 const treeReady = id => { const n = roadOf(save, id).length; if (n >= TREE_STEPS) return false; const [cur, cost] = treePrice(id, n); return save.cur[cur] >= cost; };
 // Stalls where something is waiting get a mark over their sign.
-const spotAlerts = () => new Set([Object.keys(CONTRACTS).some(id => contractReady(save, id)) && 'contracts', careLeft(save) && 'vault', save.stage >= 3 && !(save.daily.day === today() && save.daily.paid) && 'trials', treeReady('gun:' + save.gun) && 'armory', treeReady('gad:' + save.gadget) && 'gadgets', Object.keys(BODY_TREES).some(k => treeReady('me:' + k)) && 'paths', Object.entries(save.inv).some(([k, n]) => n >= 3 && parsePart(k).t < MAX_TIER) && 'workshop'].filter(Boolean));
+const spotAlerts = () => new Set([Object.keys(CONTRACTS).some(id => contractReady(save, id)) && 'contracts', careLeft(save) && 'vault', WORLDS.some((_, w) => pageReady(save, w)) && 'book', save.stage >= 3 && !(save.daily.day === today() && save.daily.paid) && 'trials', treeReady('gun:' + save.gun) && 'armory', treeReady('gad:' + save.gadget) && 'gadgets', Object.keys(BODY_TREES).some(k => treeReady('me:' + k)) && 'paths', Object.entries(save.inv).some(([k, n]) => n >= 3 && parsePart(k).t < MAX_TIER) && 'workshop'].filter(Boolean));
 let alerts = new Set();
 function lobbyTab() {
   lobbyIn = performance.now(); alerts = spotAlerts();
@@ -4417,6 +4537,7 @@ const GOODS = {
   training(x, y) { G.fillStyle = INK; G.fillRect(x - 16, y - 5, 32, 3); for (const q of [-17, 11]) { G.fillRect(x + q - 1, y - 11, 8, 13); G.fillStyle = '#69707c'; G.fillRect(x + q, y - 10, 6, 11); G.fillStyle = INK; } G.fillStyle = '#c9c2b8'; G.fillRect(x - 11, y - 4, 22, 1); },
   paths(x, y, t) { G.fillStyle = INK; G.fillRect(x - 18, y - 4, 36, 5); G.fillStyle = '#ffe9b0'; G.fillRect(x - 17, y - 3, 34, 3); G.fillStyle = '#8a5ad8'; G.fillRect(x - 1, y - 4, 2, 5); disc(x, y - 11 + Math.sin(t * 2), 5, INK); disc(x, y - 11 + Math.sin(t * 2), 4, '#b07aff'); G.fillStyle = W; G.fillRect(x - 2, R(y - 13 + Math.sin(t * 2)), 2, 2); },
   trials(x, y, t) { [['#ffd84a', -17, 13], ['#c9ccd4', -3, 9], ['#d8743a', 10, 7]].forEach(([c, q, h]) => { G.fillStyle = INK; G.fillRect(x + q - 1, y - h - 1, 10, h + 3); G.fillStyle = c; G.fillRect(x + q, y - h, 8, 5); G.fillRect(x + q + 2, y - h + 5, 4, h - 6); G.fillStyle = shade(c, -.3); G.fillRect(x + q + 1, y - 1, 6, 2); G.fillStyle = shade(c, .5); G.fillRect(x + q + 1, y - h + 1, 1, 3); }); },
+  book(x, y, t) { const f = Math.sin(t * 1.5) > .9 ? 1 : 0; G.fillStyle = INK; G.fillRect(x - 14, y - 8, 28, 10); G.fillStyle = '#7a3a2a'; G.fillRect(x - 13, y - 7, 26, 8); G.fillStyle = '#f4eee2'; G.fillRect(x - 12, y - 8 - f, 11, 7 + f); G.fillRect(x + 1, y - 8, 11, 7); G.fillStyle = '#9a8f86'; for (let i = 0; i < 3; i++) { G.fillRect(x - 10, y - 6 + i * 2, 7, 1); G.fillRect(x + 3, y - 6 + i * 2, i === 2 ? 4 : 7, 1); } G.fillStyle = '#d8343c'; G.fillRect(x + 6, y - 2, 2, 5); },
   settings(x, y, t) { G.fillStyle = INK; G.fillRect(x - 12, y - 12, 24, 13); G.fillStyle = '#8a5230'; G.fillRect(x - 11, y - 11, 22, 11); G.fillStyle = '#1c1b24'; G.fillRect(x - 9, y - 9, 8, 8); G.fillRect(x + 1, y - 9, 8, 8); G.fillStyle = '#ffd84a'; for (const q of [-5, 5]) { const a = t * 3; G.fillRect(R(x + q + Math.cos(a) * 2) - 1, R(y - 5 + Math.sin(a) * 2) - 1, 2, 2); } },
   wardrobe(x, y) { [['cowboy', '#8a5a34'], ['crown', '#ffd23c'], ['shroom', '#d83a3a']].forEach(([h, c], i) => { const s = iconCache['hat_' + h] ??= outlined(gridCanvas(HATS[h][1].split('\n'), { ...tones(c), w: W, r: '#c43d3d' })); G.drawImage(s, x - 23 + i * 16, y - s.height + 1); }); },
   online(x, y, t) { G.fillStyle = INK; G.fillRect(x - 10, y - 12, 21, 13); G.fillStyle = '#4a4650'; G.fillRect(x - 9, y - 11, 19, 11); G.fillStyle = '#1c1b24'; G.fillRect(x - 7, y - 9, 7, 7); G.fillStyle = Math.floor(t * 6) % 3 ? '#5ad86a' : '#c8ffc8'; G.fillRect(x + 2, y - 9, 6, 2); G.fillStyle = '#ffd84a'; G.fillRect(x + 2, y - 5, 2, 2); G.fillRect(x + 6, y - 5, 2, 2); },
@@ -4524,7 +4645,7 @@ const power = () => Math.round(dps(computeStats(save)));
 const suggested = g => Math.round(75 * stageInfo(g).hpMul - 20);
 
 // In the order a controller's shoulder buttons go through them. All but the lobby and the map belong to a stall.
-const TABS = { lobby: lobbyTab, map: mapTab, travel: travelTab, armory: armoryTab, workshop: workshopTab, market: marketTab, crates: cratesTab, vault: vaultTab, exchange: exchangeTab, gadgets: gadgetsTab, training: trainingTab, paths: pathsTab, wardrobe: wardrobeTab, trials: trialsTab, contracts: contractsTab, online: onlineTab, people: peopleTab, settings: settingsTab };
+const TABS = { lobby: lobbyTab, map: mapTab, travel: travelTab, armory: armoryTab, workshop: workshopTab, market: marketTab, crates: cratesTab, vault: vaultTab, exchange: exchangeTab, gadgets: gadgetsTab, training: trainingTab, paths: pathsTab, wardrobe: wardrobeTab, trials: trialsTab, contracts: contractsTab, book: bookTab, online: onlineTab, people: peopleTab, settings: settingsTab };
 let selGun = null, selPath = 'body', selLv = 0, selRush = 0;
 const launch = (g, mode = '', opt = {}) => { sfx('ui'); Net.role === 'host' && Net.peers.length ? Net.start(g, mode, opt) : playSolo(g, mode, opt); };
 // The level of the picked stage, or Normal if this world does not have it yet.
@@ -4772,9 +4893,10 @@ function gadgetsTab() {
 const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 function trialsTab() {
   const max = rushMax(save), n = selRush = clamp(selRush || max, 1, Math.max(1, max)), D = dailyOf(today()), d = save.daily.day === D.day ? save.daily : { best: 0, tries: 0, paid: 0 }, guest = Net.role === 'guest', inRoom = Net.peers.length > 0;
-  const rush = el('div', cls('panel col grow'), el('h2', 'Boss rush'), el('p', 'Every boss you have beaten, back to back. You start with ' + RUSH_START + ' seconds and get ' + RUSH_MORE + ' more for each one that falls.'),
+  const rush = el('div', cls('panel col grow'), el('h2', 'Boss rush'), el('p', 'Every boss you have beaten, back to back, each with a few small enemies at its side. You start with ' + RUSH_START + ' seconds and get ' + RUSH_MORE + ' more for each one that falls.'),
     max ? el('div', cls('row wrap'), { style: 'gap:3px' }, ...Array.from({ length: max }, (_, i) => btn([i + 1], () => { selRush = i + 1; sfx('ui'); drawMenu(); }, { className: i + 1 === n ? 'on' : '', title: i + 1 + ' bosses' }))) : '',
     max ? el('div', cls('row'), { style: 'height:50px;align-items:flex-end;gap:2px;overflow:hidden' }, ...WORLDS.slice(0, n).map(w => pic(enemySprite(w.boss), n > 6 ? .8 : 1))) : el('p', cls('hot'), 'Beat the first boss in the Rustyard to open this.'),
+    dim('Every boss pays credits, a core and parts with Hard odds. Every third one adds a ribbon.'),
     max ? el('span', 'Best time with ' + n + ': ', el('b', cls('hot'), save.rush[n] ? clock(save.rush[n]) : 'none yet')) : '',
     ...Object.entries(RUSH_SKINS).map(([k, id]) => { const p = id.split(':')[1], own = save.owned.includes(id); return row(pic(trimmed(gunSprite(save.gun, {}, p).img), 1.5), dim(LOOKS.paint.items[p][0] + ' paint: ' + (own ? 'earned' : 'win with ' + (k === '9' ? 'all 9' : k + ' or more')))); }), el('span', cls('grow')),
     guest ? dim('Your host picks what to play.') : btn(inRoom ? 'Start for everyone' : 'Start the rush', () => launch((n - 1) * STAGES + 9, 'rush', { n }), { className: 'go big', disabled: !max }));
@@ -4793,6 +4915,21 @@ function contractsTab() {
     const [name, goal, need, prog, cur, pay] = CONTRACTS[id], n = Math.min(need, prog(save)), done = save.claimed.includes(id), ok = contractReady(save, id);
     return el('div', cls('panel row'), { style: 'flex:none' + (done ? ';opacity:.6' : '') }, el('span', { style: 'width:130px' }, name), el('span', cls('grow dim'), goal), el('div', cls('bar'), { style: 'width:110px' }, el('i', { style: `width:${n / need * 100}%;background:#5a9c4a` }), el('b', fmtNum(n) + ' / ' + fmtNum(need))), el('span', { style: 'width:52px' }, cost(cur, pay)), btn(done ? 'Done' : 'Claim', () => act(claim(save, id), 'coins'), { disabled: !ok, className: ok ? 'go' : '' }));
   }))];
+}
+// ---------- the monster book ----------
+let selPage = -1;
+function bookTab() {
+  const open = w => pageOf(w).some(k => save.book[k]), ready = WORLDS.findIndex((_, w) => pageReady(save, w));
+  if (selPage < 0) selPage = ready >= 0 ? ready : Math.min(WORLDS.length - 1, Math.floor(save.stage / STAGES));
+  const w = selPage, keys = pageOf(w), n = pageCount(save, w), got = save.pages.includes(w), pay = pageReward(w);
+  return [el('div', cls('col scroll'), { style: 'width:132px;flex:none' }, ...WORLDS.map((q, i) => btn([el('span', open(i) ? q.name : 'Unknown world'), el('span', cls(pageReady(save, i) ? 'hot' : 'dim'), save.pages.includes(i) ? 'Finished' : pageReady(save, i) ? 'Reward!' : pageCount(save, i) + ' of ' + pageOf(i).length)], () => { selPage = i; sfx('tab'); drawMenu(); }, { className: 'pathbtn' + (i === w ? ' on' : ''), style: 'flex:none;gap:0;padding:4px 8px 5px' }))),
+    el('div', cls('panel col grow'), el('div', cls('row between wrap'), el('h2', open(w) ? WORLDS[w].name : 'Unknown world'), el('span', cls('grow')), got ? el('span', cls('good'), 'Page finished') : el('span', cls('row'), dim('Finish the page for'), cost('cores', pay.cores), cost('ribbons', pay.ribbons)), got ? '' : btn('Collect', () => act(claimPage(save, w), 'unlock'), { disabled: !pageReady(save, w), className: pageReady(save, w) ? 'go' : '' })),
+      el('div', cls('col scroll grow'), { style: 'gap:4px' }, ...keys.map(k => {
+        const c = save.book[k] || 0, need = bookNeed(k), boss = ENEMIES[k].ai === 'boss', done = c >= need, g = w * STAGES;
+        return el('div', cls('row person'), el('div', { style: 'width:52px;height:44px;flex:none;display:grid;place-items:center;overflow:hidden' + (c ? '' : ';filter:brightness(0);opacity:.5') }, pic(enemySprite(k), boss ? 1 : 2)),
+          el('div', cls('col grow'), { style: 'gap:0' }, el('span', cls(boss ? 'hot' : ''), c ? NOTES[k][0] : '???'), dim(c ? NOTES[k][1] : boss ? 'The boss of this world. Nobody has written about it yet.' : 'Defeat one to start this entry.'), done ? dim(fmtNum(Math.round(ENEMIES[k].hp * (boss ? 4 : 1) * hpAt(g))) + ' health, hits for ' + Math.round(ENEMIES[k].dmg * dmgAt(g)) + ', at the start of this world') : ''),
+          done ? el('span', cls('good'), { style: 'width:104px;text-align:right' }, fmtNum(c) + ' defeated') : el('div', cls('bar'), { style: 'width:104px;flex:none' }, el('i', { style: `width:${c / need * 100}%;background:#3f8f6a` }), el('b', c + ' / ' + need)));
+      })), dim('Everyone in a co-op stage gets every defeat in their own book. Boss rush counts too.')) ];
 }
 // ---------- customisation ----------
 const WEAR = { Head: ['skin', 'eyes', 'hair', 'hairCol', 'hat', 'hatCol', 'face'], Body: ['outfit', 'outfitCol', 'pattern', 'gloves', 'legs', 'shoes'], Extras: ['back', 'backCol', 'pet', 'aura', 'dash'], Gadgets: ['gadSkin'], 'Gun and bullets': ['paint', 'bullet', 'shotCol', 'trail', 'impact', 'kill'] };
@@ -4966,6 +5103,7 @@ function showResults(g, res, pay, S, board, me, mast) {
     el('div', cls('row wrap'), { style: 'gap:12px;font-size:20px;line-height:20px' }, ...Object.entries(pay.lines).filter(([, n]) => n).map(([k, n]) => countUp(cost(k, n), n))),
     pay.ranks ? el('p', cls('hot'), 'Rank up! You are now rank ' + save.rank + '.' + (Object.values(GUNS).some(x => x.rank <= save.rank && x.rank > save.rank - pay.ranks) ? ' A new gun is for sale in the armory.' : '')) : '',
     mast && mast.now > mast.was ? el('p', cls('hot'), GUNS[mast.id].name + ' reached mastery ' + mast.now + (mast.got.length ? '. New paint: ' + LOOKS.paint.items[mast.got.at(-1)][0] : '')) : '',
+    pay.book.length ? el('p', cls('hot'), 'Monster book: ' + pay.book.map(k => NOTES[k][0]).join(', ') + ' finished.' + (pay.book.some(k => WORLDS.some((_, w) => pageOf(w).includes(k) && pageReady(save, w))) ? ' A whole page is done. Collect your reward from the Archivist.' : '')) : '',
     pay.gun ? el('div', cls('pop'), foundGun(pay.gun)) : '',
     pay.parts.length ? el('div', cls('row wrap'), { style: 'gap:12px' }, ...pay.parts.map(k => el('div', cls('pop'), foundPart(k)))) : '',
     res.win || mode ? '' : el('p', 'Tune your gun or merge parts, or replay an earlier stage for more.'),
