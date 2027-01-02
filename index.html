@@ -71,7 +71,7 @@ input[type=range]{accent-color:var(--hot);padding:0;width:120px}
 .worlds i{width:12px;height:12px;flex:none;border:1px solid var(--dark)}
 .shade{text-shadow:1px 0 #120e18,-1px 0 #120e18,0 1px #120e18,0 -1px #120e18}
 .levels{gap:4px;margin-top:6px}.levels button{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:3px 9px 5px;border-left:3px solid var(--lv)}.levels b{font-weight:400;color:var(--lv)}.levels .on{background:#5a4e66}.levels .on .dim{color:var(--ink)}.levels button:disabled{opacity:.6}
-.task{flex:none;align-items:flex-start;gap:12px;border-left:3px solid var(--line)}.task.on{border-color:#8fc8ff}.task.won{border-color:#5ad86a}.task span{line-height:1.35}.task b{font-weight:400}.dot{width:24px;height:20px;padding:0;min-width:0}.dot.on{outline:2px solid #fff;outline-offset:-1px}.person{background:var(--dark);padding:4px 6px;flex:none}.person.on{box-shadow:inset 3px 0 var(--hot)}
+.chores{display:flex;flex-wrap:wrap;gap:6px;flex:none}.chores>.panel{flex:1 1 270px;gap:7px}.chore{display:flex;flex-direction:column;gap:3px;border-left:3px solid var(--line);padding-left:7px}.chore.won{border-color:#5ad86a}.chore.paid{opacity:.55}.chore .row button{min-width:58px}.task{flex:none;align-items:flex-start;gap:12px;border-left:3px solid var(--line)}.task.on{border-color:#8fc8ff}.task.won{border-color:#5ad86a}.task span{line-height:1.35}.task b{font-weight:400}.dot{width:24px;height:20px;padding:0;min-width:0}.dot.on{outline:2px solid #fff;outline-offset:-1px}.person{background:var(--dark);padding:4px 6px;flex:none}.person.on{box-shadow:inset 3px 0 var(--hot)}
 .nodes button{width:32px;height:30px;padding:2px 0}
 .roads{position:relative;display:grid;grid-template-columns:repeat(10,34px);grid-template-rows:32px;gap:4px 0;justify-items:center;align-items:center;width:340px;flex:none}.roads svg{position:absolute;inset:0;width:100%;height:100%}.roads path{fill:none;stroke:#8a7f9a;stroke-width:2;vector-effect:non-scaling-stroke}.roads path.b{stroke:#b8743a;stroke-dasharray:4 3}.roads button{position:relative;height:28px;padding:1px 0}.roads .back{border-color:#b8743a}.nodes .escort{background:#28564a}.nodes .survive{background:#2f4470}.nodes .boss{background:#7a2436}.nodes .mini{background:#6a4a1c}.nodes .on{background:var(--ink)}
 .stars{display:block;height:6px;font-size:10px;line-height:6px;color:#ffd84a;letter-spacing:1px}
@@ -251,19 +251,19 @@ const GUNS = {
   pistol:   { name: 'Sidekick',  kind: 'Pistol',       rank: 1,  cost: 0,     dmg: 12,  rate: 4.2, mag: 12, reload: 1.1, spread: 4,  bspd: 330, range: 230, pellets: 1, pierce: 0, move: 4 },
   twins:    { name: 'Twins',     kind: 'Paired pistols', rank: 2, cost: 220,  dmg: 9.4, rate: 6.6, mag: 20, reload: 1.5, spread: 8,  bspd: 330, range: 200, pellets: 1, pierce: 0, move: 6, tip: 'Light on its feet' },
   smg:      { name: 'Wasp',      kind: 'SMG',          rank: 4,  cost: 500,   dmg: 7.6, rate: 9,   mag: 28, reload: 1.3, spread: 9,  bspd: 340, range: 200, pellets: 1, pierce: 0, move: 2 },
-  shotgun:  { name: 'Boomstick', kind: 'Shotgun',      rank: 7,  cost: 1400,  dmg: 9.5, rate: 1.4, mag: 6,  reload: 1.6, spread: 16, bspd: 330, range: 150, pellets: 7, pierce: 0, move: 0 },
+  shotgun:  { name: 'Boomstick', kind: 'Shotgun',      rank: 7,  cost: 1400,  dmg: 11, rate: 1.4, mag: 6,  reload: 1.6, spread: 16, bspd: 330, range: 150, pellets: 7, pierce: 0, move: 0 },
   bow:      { name: 'Thorn',     kind: 'Crossbow',     rank: 9,  cost: 2200,  dmg: 58,  rate: 1.5, mag: 4,  reload: 1.1, spread: 1,  bspd: 380, range: 300, pellets: 1, pierce: 3, move: 3, tip: 'Bolts go through four enemies' },
   revolver: { name: 'Judge',     kind: 'Revolver',     rank: 11, cost: 3200,  dmg: 46,  rate: 2,   mag: 6,  reload: 1.5, spread: 2,  bspd: 400, range: 260, pellets: 1, pierce: 1, move: 2 },
   burst:    { name: 'Triplet',   kind: 'Burst rifle',  rank: 13, cost: 4700,  dmg: 17,  rate: 5.4, mag: 24, reload: 1.5, spread: 3,  bspd: 430, range: 280, pellets: 1, pierce: 0, move: 0, burst: 3, tip: 'Three rounds per pull' },
-  rifle:    { name: 'Ranger',    kind: 'Assault rifle',rank: 15, cost: 6500,  dmg: 16,  rate: 6.4, mag: 30, reload: 1.6, spread: 5,  bspd: 400, range: 270, pellets: 1, pierce: 0, move: 0 },
+  rifle:    { name: 'Ranger',    kind: 'Assault rifle',rank: 15, cost: 6500,  dmg: 18,  rate: 6.4, mag: 30, reload: 1.6, spread: 5,  bspd: 400, range: 270, pellets: 1, pierce: 0, move: 0 },
   disc:     { name: 'Pinball',   kind: 'Disc thrower', rank: 17, cost: 8500,  dmg: 42,  rate: 2.4, mag: 10, reload: 1.7, spread: 4,  bspd: 300, range: 460, pellets: 1, pierce: 1, move: -2, bounce: 3, tip: 'Discs bounce off walls' },
   sniper:   { name: 'Longshot',  kind: 'Sniper',       rank: 19, cost: 11000, dmg: 128, rate: 1,   mag: 5,  reload: 1.9, spread: 1,  bspd: 620, range: 420, pellets: 1, pierce: 4, move: -4 },
-  flame:    { name: 'Dragonette', kind: 'Flamethrower', rank: 21, cost: 14000, dmg: 6.6, rate: 15, mag: 90, reload: 2.2, spread: 18, bspd: 210, range: 112, pellets: 1, pierce: 3, move: -4, burn: 50, tip: 'Sets everything close on fire' },
+  flame:    { name: 'Dragonette', kind: 'Flamethrower', rank: 21, cost: 14000, dmg: 7.6, rate: 15, mag: 90, reload: 2.2, spread: 18, bspd: 210, range: 112, pellets: 1, pierce: 3, move: -4, burn: 50, tip: 'Sets everything close on fire' },
   lmg:      { name: 'Thresher',  kind: 'Machine gun',  rank: 23, cost: 18000, dmg: 15,  rate: 9.6, mag: 80, reload: 3,   spread: 8,  bspd: 380, range: 260, pellets: 1, pierce: 0, move: -14 },
-  tesla:    { name: 'Storm Jar', kind: 'Arc gun',      rank: 25, cost: 23000, dmg: 15.5, rate: 6,  mag: 36, reload: 2,   spread: 12, bspd: 260, range: 180, pellets: 1, pierce: 0, move: -4, shock: 45, homing: 3, tip: 'Sparks seek targets and jump on' },
+  tesla:    { name: 'Storm Jar', kind: 'Arc gun',      rank: 25, cost: 23000, dmg: 17, rate: 6,  mag: 36, reload: 2,   spread: 12, bspd: 260, range: 180, pellets: 1, pierce: 0, move: -4, shock: 45, homing: 3, tip: 'Sparks seek targets and jump on' },
   launcher: { name: 'Thumper',   kind: 'Launcher',     rank: 27, cost: 28000, dmg: 125, rate: 1.2, mag: 4,  reload: 2.1, spread: 3,  bspd: 240, range: 260, pellets: 1, pierce: 0, move: -8, blast: 55 },
   minigun:  { name: 'Cyclone',   kind: 'Minigun',      rank: 30, cost: 36000, dmg: 12.5, rate: 16, mag: 160, reload: 3.8, spread: 12, bspd: 380, range: 240, pellets: 1, pierce: 0, move: -20, spin: 1, tip: 'Needs a second to spin up' },
-  saw:      { name: 'Homeward',  kind: 'Saw thrower',  rank: 33, cost: 48000, dmg: 60,  rate: 1.8, mag: 6,  reload: 1.6, spread: 2,  bspd: 280, range: 210, pellets: 1, pierce: 99, move: -4, back: 1, tip: 'Blades cut their way out and back' },
+  saw:      { name: 'Homeward',  kind: 'Saw thrower',  rank: 33, cost: 48000, dmg: 78,  rate: 1.8, mag: 6,  reload: 1.6, spread: 2,  bspd: 280, range: 210, pellets: 1, pierce: 99, move: -4, back: 1, tip: 'Blades cut their way out and back' },
   rail:     { name: 'Last Word', kind: 'Railgun',      rank: 37, cost: 65000, dmg: 270, rate: .8,  mag: 4,  reload: 2.2, spread: 0,  bspd: 1100, range: 520, pellets: 1, pierce: 99, move: -10, tip: 'Goes through everything in line' },
 };
 const GUN_CLASS = { auto: ['smg', 'burst', 'rifle', 'lmg', 'flame', 'tesla', 'minigun'], marks: ['pistol', 'bow', 'revolver', 'sniper', 'rail'], scatter: ['shotgun', 'twins'], heavy: ['disc', 'launcher', 'saw'] };
@@ -389,7 +389,7 @@ const GUN_TREES = {
 const BODY_TREES = {
   body: { name: 'Body', a: ['Iron hide', { armor: 10 }], b: ['Big heart', { hpp: 20 }], aa: ['Thorns', { thorns: 80 }], ab: ['Plated', { armor: 6, hpp: 8 }], ba: ['Second wind', { regen: .3 }], bb: ['Bloodthirst', { leech: .3 }],
     a1: ['Juggernaut', { armor: 12, move: -3 }], a2: ['Spite', { rage: 50 }], b1: ['Mender', { regen: .5 }], b2: ['Giant', { hpp: 30 }] },
-  legs: { name: 'Legs', a: ['Sprinter', { move: 8 }], b: ['Slippery', { dash: 25 }], aa: ['Run and gun', { rate: 6, move: 4 }], ab: ['Scrounger', { scav: 20 }], ba: ['Shoulder charge', { dashdmg: 60 }], bb: ['Reload roll', { dashload: 40 }],
+  legs: { name: 'Legs', a: ['Sprinter', { move: 8 }], b: ['Slippery', { dash: 25 }], aa: ['Run and gun', { rate: 6, move: 4 }], ab: ['Scrounger', { scav: 20 }], ba: ['Shoulder charge', { dashdmg: 110 }], bb: ['Reload roll', { dashload: 12 }],
     a1: ['Marathon', { move: 10 }], a2: ['Evasive', { dash: 25, armor: 4 }], b1: ['Battering ram', { dashdmg: 80 }], b2: ['Blur', { dash: 40 }] },
   mind: { name: 'Mind', a: ['Tactician', { gadcd: 20 }], b: ['Sharp eye', { critc: 8 }], aa: ['Overcharge', { gadpow: 30 }], ab: ['Quick fingers', { reload: 20 }], ba: ['Killer instinct', { exec: 35 }], bb: ['Cold blood', { critd: 35 }],
     a1: ['Inventor', { gadcd: 25 }], a2: ['Big bangs', { gadpow: 45 }], b1: ['First strike', { first: 40 }], b2: ['Lucky star', { luck: 25 }] },
@@ -526,6 +526,48 @@ const QUESTS = {
   bloom: { name: 'Something that grows', from: 42, pay: [2, 5, 4], say: 'The wind took four glowing seeds from Fern. They need good soil, and the trains bring it.', steps: [
     { goal: 'Find 4 seeds in the camp', find: 'seed', at: [[424, 606], [1262, 660], [1012, 372], [500, 256]] }, { goal: 'Bring 3 scrap trains home (stage 8 of a world)', count: s => s.escorts, need: 3 }] },
 };
+// Three small ones a day and three bigger ones a week. They count by themselves from the moment they appear, and change at the same hour as the daily challenge.
+// [name, goal, how many, what counts (or 'find' / a run of so many seconds), [stages' worth of credits, cores, ribbons], from stage, kind]
+const CHORES = {
+  pet:    ['Purr duty', 'Pet Biscuit or Fluffy 3 times', 3, s => s.petted, [.3, 0, 1], 1, 'camp'],
+  ball:   ['Kickabout', 'Be close when 2 goals fall on the pitch', 2, s => s.goals, [.5, 0, 1], 1, 'camp'],
+  cheer:  ['Camp spirit', 'Emote next to people until 5 have joined in', 5, s => s.cheers, [.3, 0, 1], 1, 'camp'],
+  range:  ['Warming up', 'Hit the dummies at the range 60 times', 60, s => s.range.hits, [.4, 0, 1], 1, 'camp'],
+  socks:  ['Laundry day', 'Find 4 lost socks in the camp', 4, 'find', [.5, 1, 0], 1, 'camp'],
+  mail:   ['Express mail', 'Bring letters to', 3, 20, [.5, 1, 0], 1, 'camp'],
+  clear:  ['Out and back', 'Clear 3 stages', 3, s => s.clears, [.8, 1, 0], 1, 'fight'],
+  kills:  ['Keep them away', 'Defeat 150 enemies', 150, s => s.kills, [.8, 1, 0], 1, 'fight'],
+  boss:   ['Big game', 'Beat a boss', 1, s => s.bosses, [.8, 2, 0], 10, 'fight'],
+  vault:  ['Behind the wall', 'Crack a secret room in a stage', 1, s => s.vaults, [1, 1, 1], 5, 'fight'],
+  wDaily: ['A good neighbour', 'Collect 8 daily tasks', 8, s => s.chores, [3, 3, 5], 1, 'always'],
+  wClear: ['The long road', 'Clear 15 stages', 15, s => s.clears, [4, 3, 0], 1, 'week'],
+  wKills: ['Quiet nights', 'Defeat 1,000 enemies', 1000, s => s.kills, [4, 3, 0], 1, 'week'],
+  wBoss:  ['Trophy wall', 'Beat 4 bosses', 4, s => s.bosses, [4, 4, 2], 10, 'week'],
+  wVault: ['Treasure map', 'Crack 3 secret rooms', 3, s => s.vaults, [4, 2, 3], 5, 'week'],
+  wTrain: ['Stock up', 'Bring 2 scrap trains home', 2, s => s.escorts, [3, 3, 2], 18, 'week'],
+};
+// Places that can be reached and where nothing stands.
+const SOCK_AT = [[850, 262], [1010, 352], [930, 356], [236, 708], [768, 352], [1236, 490], [556, 612], [1150, 214], [76, 700], [868, 484], [424, 606], [1262, 660], [1012, 372], [500, 256]];
+const MAIL_TO = ['Old Bert', 'Chef Moro', 'Doc Vale', 'Juno', 'Kay', 'Fern', 'Velvet', 'Moss', 'Oda', 'Ro', 'Peaches'];
+const few = (l, n, rnd) => { l = [...l]; const out = []; while (out.length < n && l.length) out.push(l.splice(Math.floor(rnd() * l.length), 1)[0]); return out; };
+const socksOf = day => few(SOCK_AT, 4, seeded(day * 31 + 7)), mailOf = day => few(MAIL_TO, 3, seeded(day * 17 + 3));
+const chorePay = (s, id) => { const [c, cores, ribbons] = CHORES[id][4]; return { credits: Math.round(creditPay(Math.min(s.stage, TOTAL_STAGES - 1)) * c / 10) * 10, cores, ribbons }; };
+const choreAll = s => s.chore.d.concat(s.chore.w), choreGoal = (s, id) => CHORES[id][1] + (id === 'mail' ? ' ' + mailOf(s.chore.day).join(', ').replace(/, ([^,]*)$/, ' and $1') : '');
+function choreCount(s, q) { const [, , need, by] = CHORES[q.id]; return Math.min(need, typeof by === 'function' ? Math.max(0, by(s) - q.b) : by === 'find' ? bits(q.b) : q.b); }
+const choreReady = (s, q) => !q.paid && choreCount(s, q) >= CHORES[q.id][2];
+function choreCollect(s, q) { if (!choreReady(s, q)) return false; q.paid = true; const pay = chorePay(s, q.id); for (const c in pay) s.cur[c] += pay[c]; if (s.chore.d.includes(q)) s.chores++; return pay; }
+// A new day or week brings new tasks. What was finished but not collected is paid out first. True if something changed.
+function choreRoll(s) {
+  if (!s.stage) return false; const C = s.chore, day = today(), wk = weekNow(); let hit = false;
+  const fresh = (kind, n, seed) => few(Object.keys(CHORES).filter(k => CHORES[k][6] === kind && s.stage >= CHORES[k][5]), n, seeded(seed)), deal = ids => ids.map(id => ({ id, b: typeof CHORES[id][3] === 'function' ? CHORES[id][3](s) : 0, paid: false }));
+  if (C.day !== day) { for (const q of C.d) choreCollect(s, q); C.day = day; C.d = deal([...fresh('camp', 2, day * 13 + 1), ...fresh('fight', 1, day * 7 + 5)]); hit = true; }
+  if (C.wk !== wk) { for (const q of C.w) choreCollect(s, q); C.wk = wk; C.w = deal([...fresh('always', 1, wk), ...fresh('week', 2, wk * 11 + 3)]); hit = true; }
+  return hit;
+}
+function cleanChores(o) {
+  const list = l => (Array.isArray(l) ? l.slice(0, 3) : []).filter(q => q && typeof q.id === 'string' && Object.hasOwn(CHORES, q.id)).map(q => ({ id: q.id, b: cleanInt(q.b, 0, 1e12, 0), paid: q.paid === true, ...(q.on === true ? { on: true } : {}), ...(q.told === true ? { told: true } : {}) }));
+  return { day: cleanInt(o?.day, 0, 1e6, 0), wk: cleanInt(o?.wk, 0, 1e6, 0), d: list(o?.d), w: list(o?.w) };
+}
 // s: the step you are on, and after the last one the reward waits. paid: collected.
 const qDone = (s, id) => !!s.quests[id]?.paid, qOpen = (s, id) => s.stage >= QUESTS[id].from && !s.quests[id], qActive = s => Object.keys(QUESTS).filter(id => s.quests[id] && !qDone(s, id));
 const qStep = (s, id) => QUESTS[id].steps[s.quests[id].s], qWon = (s, id) => !qDone(s, id) && !!s.quests[id] && !qStep(s, id);
@@ -899,7 +941,7 @@ function befriend(save, code, name, look) {
 }
 function newSave() {
   return { v: 1, name: 'Gunner', cur: { scrap: 60, credits: 0, cores: 0, ribbons: 3 }, xp: 0, rank: 1, stage: 0, stars: {}, inv: { 'comp|1': 1, 'dot|1': 2 },
-    range: { hits: 0 }, track: [], quests: {}, hold: null, sets: [], crew: null, crewGot: [], goals: 0, clears: 0, roads: {}, escorts: 0, wheel: ['wave', 'cheer', 'laugh', 'dance', 'bow', 'sit', 'stop', 'help'], favs: [], emoted: 0, cheers: 0, synced: 0, tut: 0, gun: 'pistol', guns: ['pistol'], equip: {}, tune: 0, tal: {}, look: { ...DEFAULT_LOOK }, owned: [], gadget: 'frag', gadgets: ['frag'], tree: {}, gunR: {}, care: 0, sold: [], merges: 0, claimed: [], best: WORLDS.map(() => 0), lvls: [WORLDS.map(() => 0), WORLDS.map(() => 0)], mast: {}, paints: {}, rush: {}, vaults: 0, book: {}, pages: [], code: makeCode(FRIEND_LEN), friends: [], daily: { day: 0, best: 0, tries: 0, paid: 0 }, vol: .5, music: .5, shake: true, played: 0, runs: 0, kills: 0 };
+    range: { hits: 0 }, track: [], quests: {}, hold: null, sets: [], crew: null, crewGot: [], goals: 0, clears: 0, roads: {}, escorts: 0, wheel: ['wave', 'cheer', 'laugh', 'dance', 'bow', 'sit', 'stop', 'help'], favs: [], chore: { day: 0, wk: 0, d: [], w: [] }, chores: 0, petted: 0, bosses: 0, emoted: 0, cheers: 0, synced: 0, tut: 0, gun: 'pistol', guns: ['pistol'], equip: {}, tune: 0, tal: {}, look: { ...DEFAULT_LOOK }, owned: [], gadget: 'frag', gadgets: ['frag'], tree: {}, gunR: {}, care: 0, sold: [], merges: 0, claimed: [], best: WORLDS.map(() => 0), lvls: [WORLDS.map(() => 0), WORLDS.map(() => 0)], mast: {}, paints: {}, rush: {}, vaults: 0, book: {}, pages: [], code: makeCode(FRIEND_LEN), friends: [], daily: { day: 0, best: 0, tries: 0, paid: 0 }, vol: .5, music: .5, shake: true, played: 0, runs: 0, kills: 0 };
 }
 const cleanInt = (v, lo, hi, d) => Number.isFinite(v) ? clamp(Math.floor(v), lo, hi) : d;
 // ---------- crews ----------
@@ -966,7 +1008,7 @@ function cleanSave(o) {
   if (!o.book) for (let w = 0; w < Math.floor(s.stage / STAGES); w++) for (const k of pageOf(w)) s.book[k] = 1;
   s.pages = [...new Set(Array.isArray(o.pages) ? o.pages : [])].filter(w => Number.isInteger(w) && w >= 0 && w < WORLDS.length);
   s.mast = {}; s.paints = {}; for (const id of Object.keys(GUNS)) { const n = cleanInt(o.mast?.[id], 0, 1e9, 0); if (n) s.mast[id] = n; if (typeof o.paints?.[id] === 'string' && Object.hasOwn(LOOKS.paint.items, o.paints[id])) s.paints[id] = o.paints[id]; }
-  { const all = Object.keys(LOOKS.emote.items), w = [...new Set(Array.isArray(o.wheel) ? o.wheel.filter(k => all.includes(k) && (LOOKS.emote.items[k][1] === 0 || Array.isArray(o.owned) && o.owned.includes('emote:' + k))) : [])]; s.wheel = [...new Set([...w, ...s.wheel])].slice(0, WHEEL); s.favs = Array.isArray(o.favs) ? [...new Set(o.favs.filter(n => typeof n === 'string').map(n => n.slice(0, 20)))].slice(0, 40) : []; for (const k of ['emoted', 'cheers', 'synced']) s[k] = cleanInt(o[k], 0, 1e9, 0); }
+  { const all = Object.keys(LOOKS.emote.items), w = [...new Set(Array.isArray(o.wheel) ? o.wheel.filter(k => all.includes(k) && (LOOKS.emote.items[k][1] === 0 || Array.isArray(o.owned) && o.owned.includes('emote:' + k))) : [])]; s.wheel = [...new Set([...w, ...s.wheel])].slice(0, WHEEL); s.favs = Array.isArray(o.favs) ? [...new Set(o.favs.filter(n => typeof n === 'string').map(n => n.slice(0, 20)))].slice(0, 40) : []; s.chore = cleanChores(o.chore); for (const k of ['emoted', 'cheers', 'synced', 'chores', 'petted', 'bosses']) s[k] = cleanInt(o[k], 0, 1e9, 0); }
   s.sets = cleanSets(o.sets); s.crew = cleanCrew(o.crew); s.crewGot = Array.isArray(o.crewGot) ? [cleanInt(o.crewGot[0], 0, 1e6, 0), ...o.crewGot.slice(1, 5).filter(k => has(CREW_GOALS, k))] : [];
   s.goals = cleanInt(o.goals, 0, 1e9, 0); s.clears = cleanInt(o.clears, 0, 1e9, 0);
   s.escorts = cleanInt(o.escorts, 0, 1e9, 0); s.roads = {}; for (let w = 0; w < WORLDS.length; w++) if (Array.isArray(o.roads?.[w])) s.roads[w] = [0, 1].map(f => o.roads[w][f] === 1 ? 1 : o.roads[w][f] === 0 ? 0 : null);
@@ -1150,7 +1192,7 @@ function payout(save, g, res, rnd, opt = {}) {
       for (const bit of [1, 2, 4]) if (fresh & bit) lines.ribbons += 1;
       save.stars[g] = (save.stars[g] || 0) | stars;
     }
-    if (st.kind === 'escort') save.escorts++; if (isNew && !lv && forkOf(g) >= 0 && FORKS[forkOf(g)][0] === g % STAGES) { const r = save.roads[st.w] ??= []; r[forkOf(g)] = opt.rd ? 1 : 0; }
+    if (st.kind === 'escort') save.escorts++; if (st.kind === 'boss') save.bosses++; if (isNew && !lv && forkOf(g) >= 0 && FORKS[forkOf(g)][0] === g % STAGES) { const r = save.roads[st.w] ??= []; r[forkOf(g)] = opt.rd ? 1 : 0; }
     if (isNew) { if (lv) lines.ribbons += lv === 2 ? 3 : 1; if (!lv) save.stage++; else save.lvls[lv - 1][st.w]++; }
   }
   // The first win over a boss always comes with a good gun.
@@ -1170,7 +1212,7 @@ function payoutRush(save, g, res, rnd, opt) {
   const at = standing(save, g, 'rush'), n = opt.n, done = res.win ? n : Math.max(0, res.wave - 1), first = res.win && !save.rush[n], record = res.win && (first || res.time < save.rush[n]);
   const lines = { scrap: Math.round(res.scrap * scrapRate(save, g, 'rush')), credits: Math.round(done * creditPay(at.own) * .5), cores: done + (first ? n : 0), ribbons: Math.floor(done / 3) + (first ? 3 : 0) };
   const parts = [...foundParts(save, at, res, rnd), ...Array.from({ length: Math.ceil(done * .75) }, () => rollPart(at.w, computeStats(save).luck, rnd, 1))], skins = [];
-  if (record) save.rush[n] = Math.round(res.time * 10) / 10;
+  save.bosses += done; if (record) save.rush[n] = Math.round(res.time * 10) / 10;
   if (res.win) for (const [k, id] of Object.entries(RUSH_SKINS)) if (n >= k && !save.owned.includes(id)) { save.owned.push(id); skins.push(id); }
   return settle(save, res, at.own, lines, parts, { stars: 0, isNew: false, worldDone: false, record, done, rush: n, skins });
 }
@@ -1462,7 +1504,7 @@ class Sim {
       const s = p.stats; dmg *= (e.hp < e.max * .3 ? 1 + s.exec : 1) * (e.hp >= e.max ? 1 + s.first : 1) * (p.hp < s.hp * .4 ? 1 + s.rage : 1);
       if (Math.random() * 100 < p.stats.critc) { crit = true; dmg *= 1 + p.stats.critd / 100; }
       if (e.ai === 'shield' && o.ang !== undefined && Math.abs(angDiff(e.ang, o.ang + Math.PI)) < .95) { dmg *= .2; this.ev.push(['clank', e.x, e.y]); }
-      if (p.stats.burn && !o.splash) { e.burn = Math.max(e.burn, dmg * p.stats.burn / 3); e.burnT = 3; e.burner = p; }
+      if (p.stats.burn && !o.splash) { e.burn = (e.burn * Math.max(0, e.burnT) + dmg * p.stats.burn) / 3; e.burnT = 3; e.burner = p; }
       if (p.stats.cryo) { e.slow = Math.max(e.slow, p.stats.cryo * (e.ai === 'boss' ? .4 : 1)); e.slowT = 1.6; }
       if (p.stats.shock && !o.splash) {
         let n = 0;
@@ -1698,7 +1740,7 @@ class Sim {
     if (p.launched) { p.launched = false; this.ev.push(['launch', p.x, p.y, 0, p.id]); }
     if (p.warp) { this.ev.push(['warp', p.warp[0], p.warp[1], p.x, p.y]); p.warp = null; }
     if (p.dashed) { p.dashed = false; p.dashHit = []; if (s.dashload && p.ammo < s.mag) { const done = p.reloadT > 0 ? 1 - p.reloadT / s.reload : 0; p.ammo = Math.min(s.mag, Math.max(p.ammo, Math.floor(s.mag * done)) + Math.ceil(s.mag * s.dashload)); p.reloadT = 0; if (done && p.ammo >= s.mag) this.ev.push(['loaded', p.x, p.y, 0, p.id]); } this.ev.push(['dash', p.x, p.y, p.dashA, p.id]); }
-    if (p.dashT > 0 && s.dashdmg && !this.pvp) for (const e of this.enemies) if (e.hp > 0 && !p.dashHit.includes(e.id) && dist(e, p) < e.r + 10) { p.dashHit.push(e.id); this.hitEnemy(e, dps(s) * s.dashdmg, p, { splash: 1, ang: p.dashA }); }
+    if (p.dashT > 0 && s.dashdmg && !this.pvp) for (const e of this.enemies) if (e.hp > 0 && !p.dashHit.includes(e.id) && dist(e, p) < e.r + 15) { p.dashHit.push(e.id); this.hitEnemy(e, dps(s) * s.dashdmg, p, { splash: 1, ang: p.dashA }); }
     p.calm = (p.calm || 0) + dt; if (s.regen || p.regenT > 0) { p.regenT -= dt; p.hp = Math.min(s.hp, p.hp + s.hp * ((p.calm > CALM_T ? s.regen / 100 : 0) + (p.regenT > 0 ? .04 : 0)) * dt); }
     const tile = p.flyT > 0 ? FLOOR : tileAt(this.map, p.x, p.y), here = tile === HAZ ? this.st.world.haz : null;
     if (p.spikeT > 0) p.spikeT -= dt; else if (tile === SPIKE && spikeOn(this.time) && p.dashT <= 0) { p.spikeT = .5; this.hurtPlayer(p, this.pvp ? 14 : 8 * this.st.dmgMul, true); }
@@ -5139,7 +5181,8 @@ const liveSave = () => { const S = run?.scene; if (!S || S.pvp) return save; con
 function trackRows() {
   const s = liveSave();
   const quests = qActive(save).filter(id => !save.quests[id].off).slice(0, 2).map(id => { const st = qStep(save, id), [n, need] = qCount(s, id), left = errand?.id === id ? Math.max(0, Math.ceil(errand.left)) : 0; return { id, name: QUESTS[id].name, goal: !st ? 'Done. Collect it at the Camp tasks stall.' : st.run ? left ? st.goal + ', ' + left + 's left' : st.goal + '. Start at the Camp tasks stall' : st.give && n >= need ? 'Hand them in at the Camp tasks stall' : st.goal, n: st?.run && left ? st.to.length - errand.stops.length : n, need: st?.run ? st.to.length : need, banked: false, quest: true }; });
-  return quests.concat(save.track.map(id => { const [name, goal, need, prog, cur, pay] = CONTRACTS[id], n = Math.min(need, prog(s)); return { id, name, goal, n, need, banked: contractReady(save, id) }; }));
+  const chores = choreAll(save).filter(q => !q.paid && (q.on || errand?.q === q)).slice(0, 2).map(q => { const n = choreCount(s, q), need = CHORES[q.id][2], away = errand?.q === q; return { id: 'c:' + q.id, name: CHORES[q.id][0], goal: n >= need ? 'Done. Collect it at the Camp tasks stall.' : choreGoal(save, q.id) + (away ? ', ' + Math.max(0, Math.ceil(errand.left)) + 's left' : typeof CHORES[q.id][3] === 'number' ? '. Start at the Camp tasks stall' : ''), n: away ? 3 - errand.stops.length : n, need, banked: false, quest: true }; });
+  return quests.concat(chores).concat(save.track.map(id => { const [name, goal, need, prog, cur, pay] = CONTRACTS[id], n = Math.min(need, prog(s)); return { id, name, goal, n, need, banked: contractReady(save, id) }; }));
 }
 let trackAt = 0, trackWas = '', trackBye = [];
 function track(id) { const i = save.track.indexOf(id); if (i >= 0) save.track.splice(i, 1); else if (save.track.length < TRACK_MAX) save.track.push(id); else { save.track.shift(); save.track.push(id); } act(true, i >= 0 ? 'back' : 'part'); }
@@ -5232,7 +5275,7 @@ PHONE.addEventListener('change', () => setTouch(PHONE.matches)); if (PHONE.match
 // The host runs the simulation. Guests send input, receive snapshots and predict their own movement.
 
 // Raise this whenever messages or stages change, so mismatched versions say so instead of misbehaving.
-const NET_V = 11, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
+const NET_V = 12, OLD_NOTE = 'You and your friend have different versions of the game. Everyone should reload the page, then try again.';
 const TAGS = ['', 'elite', 'champ', 'boss'], r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 // PeerJS (src/peerjs.min.js, MIT licence) and its free public server introduce players by room code.
 // After that the game runs directly between them.
@@ -5519,7 +5562,7 @@ const reach = () => nearSpot() ?? (you.flyT > 0 ? undefined : nearCat());
 function petCat(c, who = you) {
   const t = performance.now() / 1000, on = c.pet?.who === who; if (who === you) { stopEmote(); if (!on || t - c.pet.at > .6) Net.show('pet', [locals.indexOf(c)]); }
   for (const p of locals) if (p !== c && p.pet?.who === who) p.pet = null; if (!on && dist(c, who) > 150) { c.x = who.x; c.y = who.y; }
-  c.pet = { who, from: on ? c.pet.from : t, at: t, side: on ? c.pet.side : c.x < who.x ? -1 : 1 }; if (!on) { who.pose = { own: true, k: 'pet', at: t }; c.line = pick(['Prrrrr.', 'Mrrp! Prrrr.', 'Prrr... more.']); c.talkAt = t + .3; }
+  c.pet = { who, from: on ? c.pet.from : t, at: t, side: on ? c.pet.side : c.x < who.x ? -1 : 1 }; if (!on) { who.pose = { own: true, k: 'pet', at: t }; if (who === you) { save.petted++; store(); } c.line = pick(['Prrrrr.', 'Mrrp! Prrrr.', 'Prrr... more.']); c.talkAt = t + .3; }
   sfx('purr', c.f.pet === 'fluffy' ? .8 : 1, who === you ? 1 : nearBy(who)); for (let i = 0; i < 3 && !CALM; i++) fx.push({ k: 'spr', spr: heartArt(), x: c.x + rand(-7, 7), y: c.y - 10, vx: rand(-12, 12), vy: rand(-34, -18), t: 1.2, max: 1.2 });
 }
 // Gives back whether the cat is busy being petted. Walking off, flying or leaving the room ends it.
@@ -5530,15 +5573,18 @@ function catStep(c, dt, t) {
   if (!CALM && Math.random() < dt * 2.2) fx.push({ k: 'spr', spr: heartArt(), x: c.x + rand(-7, 7), y: c.y - 10, vx: rand(-8, 8), vy: -24, t: 1.1, max: 1.1 }); return true;
 }
 const nearSpot = () => SPOTS.find(s => Math.abs(you.x - s.x) < 32 && you.y > s.y - 6 && you.y < s.y + 34);
-const findSpots = () => qActive(save).flatMap(id => { const st = qStep(save, id); return st?.find ? st.at.map(([x, y], i) => ({ x, y, i, id, k: st.find })).filter(o => !(save.quests[id].got >> o.i & 1)) : []; });
-const FIND_ART = { onion: [['..gg..', '.gg...', '.aaaa.', 'aabbaa', 'aabbaa', '.aaaa.'], '#e8c9a0', '#fff4e0', '#5a9c4a'], page: [['.aaaaa', '.abbba', '.aaaaa', 'aabbba', 'aaaaa.'], '#f4eee2', '#8a7f9a', '#fff'], coin: [['.aaaa.', 'aabbaa', 'abaaba', 'aabbaa', '.aaaa.'], '#8ab4a0', '#2f6a5a', '#fff'], seed: [['..gg..', '.aaaa.', 'aabbaa', 'aabbaa', '.aaaa.'], '#8affa0', '#e8ffe0', '#3f8f6a'] };
+const findSpots = () => qActive(save).flatMap(id => { const st = qStep(save, id); return st?.find ? st.at.map(([x, y], i) => ({ x, y, i, id, k: st.find })).filter(o => !(save.quests[id].got >> o.i & 1)) : []; }).concat(save.chore.d.filter(q => q.id === 'socks' && !q.paid).flatMap(q => socksOf(save.chore.day).map(([x, y], i) => ({ x, y, i, q, k: 'sock' })).filter(o => !(q.b >> o.i & 1))));
+const FIND_ART = { sock: [['.aaa..', '.bbb..', '.aaa..', '.aaaa.', '.aaaaa', '..aaa.'], '#f4eee2', '#e8574a', '#fff'], onion: [['..gg..', '.gg...', '.aaaa.', 'aabbaa', 'aabbaa', '.aaaa.'], '#e8c9a0', '#fff4e0', '#5a9c4a'], page: [['.aaaaa', '.abbba', '.aaaaa', 'aabbba', 'aaaaa.'], '#f4eee2', '#8a7f9a', '#fff'], coin: [['.aaaa.', 'aabbaa', 'abaaba', 'aabbaa', '.aaaa.'], '#8ab4a0', '#2f6a5a', '#fff'], seed: [['..gg..', '.aaaa.', 'aabbaa', 'aabbaa', '.aaaa.'], '#8affa0', '#e8ffe0', '#3f8f6a'] };
 function drawFind(o, t) { const [art, a, b, g] = FIND_ART[o.k], h = CALM ? 2 : 2 + Math.sin(t * 3 + o.i) * 2, x = R(o.x) - 3, y = R(o.y - h) - 6; shadow(o.x, o.y, 5); art.forEach((r, j) => [...r].forEach((c, i) => { if (c === '.') return; G.fillStyle = INK; G.fillRect(x + i - 1, y + j - 1, 3, 3); })); art.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') { G.fillStyle = { a, b, g }[c]; G.fillRect(x + i, y + j, 1, 1); } })); if (!CALM && Math.floor(t * 2 + o.i) % 3 === 0) { G.fillStyle = W; G.fillRect(x + 5, y - 2, 1, 3); G.fillRect(x + 4, y - 1, 3, 1); } }
 function questStep(dt) {
-  for (const o of findSpots()) if (Math.hypot(you.x - o.x, you.y + 4 - o.y) < 15 && !(you.flyT > 0)) { save.quests[o.id].got |= 1 << o.i; store(); sfx('get', 1.3); burst(o.x, o.y - 5, 14, ['#8fc8ff', W, '#ffe15a'], 70, .5); const [n, need] = qCount(save, o.id); fx.push({ k: 'num', x: o.x, y: o.y - 16, vx: 0, vy: -20, t: 1.1, txt: n + ' / ' + need, col: n >= need ? '#8affa0' : W, big: 0 }); if (n >= need) sfx('star'); }
+  for (const o of findSpots()) if (Math.hypot(you.x - o.x, you.y + 4 - o.y) < 15 && !(you.flyT > 0)) { if (o.q) o.q.b |= 1 << o.i; else save.quests[o.id].got |= 1 << o.i; store(); sfx('get', 1.3); burst(o.x, o.y - 5, 14, ['#8fc8ff', W, '#ffe15a'], 70, .5); const [n, need] = o.q ? [choreCount(save, o.q), 4] : qCount(save, o.id); fx.push({ k: 'num', x: o.x, y: o.y - 16, vx: 0, vy: -20, t: 1.1, txt: n + ' / ' + need, col: n >= need ? '#8affa0' : W, big: 0 }); if (n >= need) sfx('star'); }
   for (const id of qTick(save)) { store(); sfx('star'); alerts = spotAlerts(); toast = { text: QUESTS[id].name, sub: qStep(save, id) ? 'On to the next step' : 'Ready at the stall', till: performance.now() + 2600 }; if (tab === 'tasks') drawMenu(); }
+  if (choreRoll(save)) { store(); alerts = spotAlerts(); if (tab === 'tasks') drawMenu(); }
+  if (errand?.q && !save.chore.d.includes(errand.q)) errand = null;
+  for (const q of choreAll(save)) if (!q.told && choreReady(save, q)) { q.told = true; store(); sfx('star'); alerts = spotAlerts(); toast = { text: CHORES[q.id][0], sub: 'Ready at the stall', till: performance.now() + 2600 }; }
   if (!errand) return; errand.left -= dt; const s = Math.ceil(errand.left); if (s < errand.s && s <= 5 && s > 0) sfx('tick', 1.4); errand.s = s;
   for (const p of locals) if (errand.stops.includes(p.name) && Math.hypot(you.x - p.x, you.y - p.y) < 36) { errand.stops = errand.stops.filter(n => n !== p.name); p.line = errand.stops.length ? 'For me? Thank you! Now hurry on.' : 'Just in time. Thank you!'; p.talkAt = performance.now() / 1000; sfx('get', 1.2); burst(p.x, p.y - 10, 14, ['#8fc8ff', W, '#ffe15a'], 70, .5); }
-  const { id, left, stops } = errand; if (!stops.length) { errand = null; qStart(save, id, save.quests[id].s + 1); store(); sfx('star'); alerts = spotAlerts(); toast = { text: QUESTS[id].name, sub: qStep(save, id) ? 'Delivered' : 'Ready at the stall', till: performance.now() + 2600 }; }
+  const { id, left, stops } = errand; if (!stops.length && errand.q) { errand.q.b = 3; errand = null; store(); } else if (!stops.length) { errand = null; qStart(save, id, save.quests[id].s + 1); store(); sfx('star'); alerts = spotAlerts(); toast = { text: QUESTS[id].name, sub: qStep(save, id) ? 'Delivered' : 'Ready at the stall', till: performance.now() + 2600 }; }
   else if (left <= 0) { errand = null; sfx('no'); toast = { text: 'Too late', sub: 'Try again at the stall', till: performance.now() + 2600 }; }
 }
 const taskReady = id => { const st = qStep(save, id); return qWon(save, id) || !!st && (!!st.run || !!st.give && qParts(save, st.give).length >= st.give[0]); };
@@ -5811,7 +5857,7 @@ const dogSprite = () => iconCache.dog ??= outlined(gridCanvas('b.........\n.b...
 // ---------- what lies over the camp ----------
 const treeReady = id => { const n = roadOf(save, id).length; if (n >= TREE_STEPS) return false; const [cur, cost] = treePrice(id, n); return save.cur[cur] >= cost; };
 // Stalls where something is waiting get a mark over their sign.
-const spotAlerts = () => new Set([(qActive(save).some(taskReady) || !Object.keys(save.quests).length && save.stage) && 'tasks', save.crew && CREW_N.some(k => crewOk(save, k)) && 'crew', Object.keys(CONTRACTS).some(id => contractReady(save, id)) && 'contracts', careLeft(save) && 'vault', WORLDS.some((_, w) => pageReady(save, w)) && 'book', save.stage >= 3 && !(save.daily.day === today() && save.daily.paid) && 'trials', treeReady('gun:' + save.gun) && 'armory', treeReady('gad:' + save.gadget) && 'gadgets', Object.keys(BODY_TREES).some(k => treeReady('me:' + k)) && 'paths', Object.entries(save.inv).some(([k, n]) => n >= 3 && parsePart(k).t < MAX_TIER) && 'workshop'].filter(Boolean));
+const spotAlerts = () => new Set([(qActive(save).some(taskReady) || choreAll(save).some(q => choreReady(save, q)) || !Object.keys(save.quests).length && save.stage) && 'tasks', save.crew && CREW_N.some(k => crewOk(save, k)) && 'crew', Object.keys(CONTRACTS).some(id => contractReady(save, id)) && 'contracts', careLeft(save) && 'vault', WORLDS.some((_, w) => pageReady(save, w)) && 'book', save.stage >= 3 && !(save.daily.day === today() && save.daily.paid) && 'trials', treeReady('gun:' + save.gun) && 'armory', treeReady('gad:' + save.gadget) && 'gadgets', Object.keys(BODY_TREES).some(k => treeReady('me:' + k)) && 'paths', Object.entries(save.inv).some(([k, n]) => n >= 3 && parsePart(k).t < MAX_TIER) && 'workshop'].filter(Boolean));
 let alerts = new Set();
 function lobbyTab() {
   alerts = spotAlerts();
@@ -6066,7 +6112,13 @@ function tasksTab() {
     const does = !q ? btn('Take it', () => { qStart(save, id, 0); act(true, 'unlock'); }, cls('go')) : won ? btn('Collect', () => act(!!qCollect(save, id), 'win'), cls('go')) : st.run ? btn(errand?.id === id ? 'On the way' : 'Start the run', () => { errand = { id, left: st.run, max: st.run, s: 99, stops: [...st.to] }; store(); sfx('wave'); go('lobby', true); }, { className: 'go', disabled: errand?.id === id }) : st.give ? btn('Hand in', () => act(qGive(save, id), 'get'), { className: 'go', disabled: n < need, title: 'Takes your cheapest spare attachments that count' }) : '';
     return el('div', cls('panel row task' + (won ? ' won' : q ? ' on' : '')), el('div', cls('col grow'), { style: 'gap:3px' }, el('h2', Q.name), dim(Q.say), ...steps, st?.give ? dim('The cheapest ones that count go first: ' + (qParts(save, st.give).map(k => { const p = parsePart(k); return PARTS[p.id].name + ' T' + p.t; }).join(', ') || 'none yet')) : ''), el('div', cls('col'), { style: 'width:150px;gap:6px;align-items:stretch;flex:none' }, payLine(qPay(save, id)), does, q && !won ? btn(q.off ? 'Show on screen' : 'Hide from screen', () => { q.off = !q.off; act(true, q.off ? 'back' : 'part'); }) : '')); };
   const list = ids.filter(id => rank(id) < 5).sort((a, b) => rank(a) - rank(b)), next = later.length && Math.min(...later.map(id => QUESTS[id].from));
-  return [el('div', cls('col grow scroll'), el('div', cls('row between'), { style: 'flex:none' }, el('span', list.length ? 'Help out around the camp. You can do them all at once.' : later.length ? 'Nothing to do right now.' : 'Everything is done. The camp owes you one.'), dim(done.length + ' of ' + ids.length + ' done')), ...list.map(card), later.length ? el('div', cls('panel dim'), { style: 'flex:none' }, 'The next task comes up after stage ' + next + ' of the campaign.') : '')];
+  if (choreRoll(save)) store(); const hours = Math.max(1, Math.ceil(24 - Date.now() % 864e5 / 36e5)), days = (weekNow() + 1) * 7 - 3 - today();
+  const chore = q => { const [name, , need, by] = CHORES[q.id], n = choreCount(save, q), ok = choreReady(save, q), run = typeof by === 'number' && n < need;
+    return el('div', cls('chore' + (q.paid ? ' paid' : ok ? ' won' : '')), el('div', cls('row between'), el('span', name), payLine(chorePay(save, q.id))), dim(choreGoal(save, q.id) + (run ? ', within ' + by + ' seconds' : '')),
+      el('div', cls('row'), el('div', cls('bar grow'), el('i', { style: `width:${n / need * 100}%;background:${ok || q.paid ? '#3f9a4c' : '#3f7fe0'}` }), el('b', fmtNum(n) + ' / ' + fmtNum(need))),
+        q.paid ? dim('Done') : ok ? btn('Collect', () => act(!!choreCollect(save, q), 'win'), cls('go')) : run ? btn(errand?.q === q ? 'On the way' : 'Start', () => { errand = { q, left: by, max: by, s: 99, stops: mailOf(save.chore.day) }; store(); sfx('wave'); go('lobby', true); }, { className: 'go', disabled: errand?.q === q }) : btn(q.on ? 'Hide' : 'Track', () => { q.on = !q.on; act(true, q.on ? 'part' : 'back'); }, { title: 'Show it on the side of the screen' }))); };
+  const board = !save.stage ? '' : el('div', cls('chores'), ...[['Today', save.chore.d, 'new ones in ' + hours + (hours > 1 ? ' hours' : ' hour')], ['This week', save.chore.w, days + (days > 1 ? ' days left' : ' day left')]].map(([t, l, when]) => el('div', cls('panel col'), el('div', cls('row between'), el('h2', t), dim(when)), ...l.map(chore))));
+  return [el('div', cls('col grow scroll'), board, el('div', cls('row between'), { style: 'flex:none' }, el('span', list.length ? 'Help out around the camp. You can do them all at once.' : later.length ? 'Nothing to do right now.' : 'Everything is done. The camp owes you one.'), dim(done.length + ' of ' + ids.length + ' done')), ...list.map(card), later.length ? el('div', cls('panel dim'), { style: 'flex:none' }, 'The next task comes up after stage ' + next + ' of the campaign.') : '')];
 }
 let crewDraft = null, crewEdit = false, crewOut = 0;
 const newDraft = () => ({ name: '', flag: { pat: pick(Object.keys(FLAG_PAT)), a: R(rand(0, 7)), b: 8 + R(rand(0, 3)), em: pick(Object.keys(FLAG_EM).slice(0, 9)) } });
