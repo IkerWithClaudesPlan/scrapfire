@@ -1697,7 +1697,7 @@ class Sim {
     p.wind = this.wind; movePlayer(this.map, this.st.world.haz, p, inp, dt);
     if (p.launched) { p.launched = false; this.ev.push(['launch', p.x, p.y, 0, p.id]); }
     if (p.warp) { this.ev.push(['warp', p.warp[0], p.warp[1], p.x, p.y]); p.warp = null; }
-    if (p.dashed) { p.dashed = false; p.dashHit = []; if (s.dashload && p.ammo < s.mag) { p.ammo = Math.min(s.mag, p.ammo + Math.ceil(s.mag * s.dashload)); p.reloadT = 0; } this.ev.push(['dash', p.x, p.y, p.dashA, p.id]); }
+    if (p.dashed) { p.dashed = false; p.dashHit = []; if (s.dashload && p.ammo < s.mag) { const done = p.reloadT > 0 ? 1 - p.reloadT / s.reload : 0; p.ammo = Math.min(s.mag, Math.max(p.ammo, Math.floor(s.mag * done)) + Math.ceil(s.mag * s.dashload)); p.reloadT = 0; if (done && p.ammo >= s.mag) this.ev.push(['loaded', p.x, p.y, 0, p.id]); } this.ev.push(['dash', p.x, p.y, p.dashA, p.id]); }
     if (p.dashT > 0 && s.dashdmg && !this.pvp) for (const e of this.enemies) if (e.hp > 0 && !p.dashHit.includes(e.id) && dist(e, p) < e.r + 10) { p.dashHit.push(e.id); this.hitEnemy(e, dps(s) * s.dashdmg, p, { splash: 1, ang: p.dashA }); }
     p.calm = (p.calm || 0) + dt; if (s.regen || p.regenT > 0) { p.regenT -= dt; p.hp = Math.min(s.hp, p.hp + s.hp * ((p.calm > CALM_T ? s.regen / 100 : 0) + (p.regenT > 0 ? .04 : 0)) * dt); }
     const tile = p.flyT > 0 ? FLOOR : tileAt(this.map, p.x, p.y), here = tile === HAZ ? this.st.world.haz : null;
@@ -4309,7 +4309,7 @@ function setMake(id) {
 }
 // Y revives a teammate who lies next to you, and otherwise puts down a marker. D-pad down opens the quick words.
 const PAD_KEYS = { 3: 'KeyF', 0: 'Space', 6: 'Space', 1: 'KeyE', 4: 'KeyE', 2: 'KeyR', 5: 'fire', 7: 'fire' }, PAD_PICK = { 14: 0, 12: 1, 15: 2 };
-const pad = { mx: 0, my: 0, aim: 0 };
+const pad = { mx: 0, my: 0, aim: 0, fire: false, busy: 0 }, firing = () => mouse.down || pad.fire;
 let padOn = false, padWas = [], padLast = null, padDir = '', padNext = 0, padHold = 0;
 
 // Worn sticks rest off-centre and rarely reach the full 1.0, so cut both ends.
@@ -4345,15 +4345,16 @@ function padPoll(dt) {
   if (p && padMake !== makeOf(p.id)) setMake(p.id);
   if (p && !padOn && padBusy(p)) { setPad(true); if (!run && !padItems().includes(document.activeElement)) padFocus(); }
   const now = p ? p.buttons.map(b => b.value > .3) : [], was = padWas; padWas = now;
-  was.forEach((d, i) => { if (d && !now[i]) PAD_KEYS[i] === 'fire' ? mouse.down = false : keys.delete(PAD_KEYS[i]); });
+  was.forEach((d, i) => { if (d && !now[i] && PAD_KEYS[i] !== 'fire') keys.delete(PAD_KEYS[i]); });
+  pad.fire = run ? !!(now[5] || now[7]) : !!(rng && now[7]); if (p && padBusy(p)) pad.busy = performance.now();
   now.forEach((d, i) => { if (d && !was[i]) { unlockAudio(); run && !run.paused ? padFight(i) : padMenu(i); } });
   pad.mx = pad.my = 0; if (!p || !padOn) return;
   const [lx, ly] = stick(p.axes[0], p.axes[1]), [rx, ry] = stick(p.axes[2], p.axes[3]);
   if (sayAt && (rx || ry)) { const n = R((Math.atan2(ry, rx) + Math.PI / 2) / (Math.PI * 2) * WHEEL + WHEEL) % WHEEL; if (n !== sayPick) sayTurn(n - sayPick); }
-  if (inLobby()) { if (sayAt) { pad.mx = lx; pad.my = ly; return; } pad.mx = lx; pad.my = ly; if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !mouse.down) pad.aim = Math.atan2(ly, lx); return; }
+  if (inLobby()) { if (sayAt) { pad.mx = lx; pad.my = ly; return; } pad.mx = lx; pad.my = ly; if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !firing()) pad.aim = Math.atan2(ly, lx); return; }
   if (run && !run.paused) {
     pad.mx = lx; pad.my = ly;
-    if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !mouse.down) pad.aim = Math.atan2(ly, lx);
+    if (rx || ry) pad.aim = Math.atan2(ry, rx); else if ((lx || ly) && !firing()) pad.aim = Math.atan2(ly, lx);
     const S = run.scene, me = S.players.find(q => q.id === run.me), a = padAim(S, me, pad.aim);
     pointAt(me, a); return;
   }
@@ -4369,7 +4370,7 @@ function padFight(i) {
   if (sayAt && (i === 14 || i === 15)) return sayTurn(i === 15 ? 1 : -1);
   if (i === 3 && !canRevive()) return chatKey('KeyG');
   if (i in PAD_PICK) return pickPerk(PAD_PICK[i]);
-  if (PAD_KEYS[i] === 'fire') { mouse.down = true; tapped.add('fire'); } else if (PAD_KEYS[i]) { keys.add(PAD_KEYS[i]); tapped.add(PAD_KEYS[i]); }
+  if (PAD_KEYS[i] === 'fire') tapped.add('fire'); else if (PAD_KEYS[i]) { keys.add(PAD_KEYS[i]); tapped.add(PAD_KEYS[i]); }
 }
 function padMenu(i) {
   if (performance.now() < padHold) return;
@@ -4377,7 +4378,7 @@ function padMenu(i) {
   if (gala) { if (i === 0 || i === 1 || i === 9) galaTap(); return; }
   if ($('#osk').firstChild) return oskPad(i, at);
   if (inLobby()) {
-    if (rng && i === 7) { mouse.down = true; tapped.add('fire'); return; } if (rng && i === 2) { tapped.add('KeyR'); return; }
+    if (rng && i === 7) { tapped.add('fire'); return; } if (rng && i === 2) { tapped.add('KeyR'); return; }
     if (sayAt && (i === 14 || i === 15)) return sayTurn(i === 15 ? 1 : -1);
     if (sayAt && (i === 0 || i === 8 || i === 13)) return emote(wheel()[sayPick]);
     if (sayAt && i === 1) return openSay(false);
@@ -4595,14 +4596,15 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouse.down = mouse.alt = false; if (run && run.role === 'solo' && !run.paused) togglePause(); });
 addEventListener('gamepaddisconnected', () => { if (padOn && run?.role === 'solo' && !run.paused) togglePause(); });
-addEventListener('pointermove', e => { if (e.pointerType === 'touch' || document.readyState === 'loading') return; if (touchOn && (e.movementX || e.movementY)) setTouch(false); if (padOn) { if (!e.movementX && !e.movementY) return; setPad(false); } mouseButtons(e, e.target === cv); mouse.x = e.clientX; mouse.y = e.clientY; });
+addEventListener('pointermove', e => { if (e.pointerType === 'touch' || document.readyState === 'loading') return; if (touchOn && (e.movementX || e.movementY)) setTouch(false); if (padOn) { if (!e.movementX && !e.movementY || performance.now() - pad.busy < 1500) return; setPad(false); } mouseButtons(e, e.target === cv); mouse.x = e.clientX; mouse.y = e.clientY; });
 addEventListener('pointerdown', e => { if (e.target !== cv || e.pointerType === 'touch') return; mouseButtons(e, true); mouse.x = e.clientX; mouse.y = e.clientY; });
 addEventListener('pointerup', e => { if (e.pointerType !== 'touch') mouseButtons(e, false); });
 // With one button already held, browsers report the others as a pointermove, so read `buttons` (all held) on every event.
 function mouseButtons(e, start) {
   for (const [bit, name, tap] of [[1, 'down', 'fire'], [2, 'alt', 'Space']]) {
-    if (!(e.buttons & bit)) mouse[name] = false;
-    else if (start && e.button !== -1 && !mouse[name]) { mouse[name] = true; tapped.add(tap); }
+    if (!(e.buttons & bit)) mouse[name] = false, mouse.from &= ~bit;
+    else if (start && e.button !== -1 && !mouse[name]) { mouse[name] = true; mouse.from |= bit; tapped.add(tap); }
+    else if (mouse.from & bit) mouse[name] = true;
   }
 }
 // The browser's own menu would swallow the release of keys and buttons, and the player would keep walking.
@@ -4613,7 +4615,7 @@ const wantDash = () => ['Space', 'ShiftLeft', 'ShiftRight'].some(k => tapped.has
 function readInput(p) {
   if (run.paused) return { mx: 0, my: 0, aim: p.aim, fire: false, dash: false, reload: false, gad: false, use: false };
   const r = cv.getBoundingClientRect(), wx = (mouse.x - r.left) / r.width * VW + cam.x, wy = (mouse.y - r.top) / r.height * VH + cam.y;
-  return { mx: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + pad.mx, my: held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp') + pad.my, aim: Math.atan2(wy - (p.y - 3), wx - p.x), fire: mouse.down || tapped.has('fire'), dash: wantDash(), reload: !!held('KeyR'), gad: !!held('KeyE', 'KeyQ'), use: keys.has('KeyF') };
+  return { mx: held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + pad.mx, my: held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp') + pad.my, aim: Math.atan2(wy - (p.y - 3), wx - p.x), fire: firing() || tapped.has('fire'), dash: wantDash(), reload: !!held('KeyR'), gad: !!held('KeyE', 'KeyQ'), use: keys.has('KeyF') };
 }
 
 // ---------- quick words and markers ----------
@@ -5712,7 +5714,7 @@ function rangeStep(dt, here) {
   if (!inRange()) { if (rng) { if (rng.hit) store(); rng = null; you.reloadT = 0; cv.style.cursor = ''; } return; }
   rng ??= openRange(); const r = rng, p = r.S.players[0], b = cv.getBoundingClientRect(); cv.style.cursor = padOn || touchOn ? '' : 'none';
   if (padOn || touchOn) { you.aim = padAim(r.S, p, pad.aim); } else you.aim = Math.atan2((mouse.y - b.top) / b.height * VH + cam.y - (you.y - 3), (mouse.x - b.left) / b.width * VW + cam.x - you.x);
-  r.fire = here && (mouse.down || tapped.has('fire')); const hits = rangeShoot(r, you, r.fire, here && (!!held('KeyR') || tapped.has('KeyR')), dt); if (hits) { r.hit = true; save.range.hits += hits; }
+  r.fire = here && (firing() || tapped.has('fire')); const hits = rangeShoot(r, you, r.fire, here && (!!held('KeyR') || tapped.has('KeyR')), dt); if (hits) { r.hit = true; save.range.hits += hits; }
   r.ammo = p.ammo; r.mag = p.stats.mag; for (const e of dummies) { e.wob = Math.max(0, e.wob - dt * 2.2); e.flash -= dt; }
 }
 // One shooter's own little stage, moved on by dt. Gives back how often a dummy was hit.
